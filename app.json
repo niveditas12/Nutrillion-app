@@ -8,10 +8,16 @@
     "scheme": "nutrillionapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "ios": {
-      "icon": "./assets/images/Android.png",
-      "supportsTablet": true
-    },
+   "ios": {
+  "icon": "./assets/images/Android.png",
+  "supportsTablet": true,
+  "infoPlist": {
+    "NSPhotoLibraryUsageDescription": "We use your photos to allow you to upload profile pictures or share images with your nutritionist during consultations.",
+    "NSCameraUsageDescription": "We use your camera to let you capture and upload photos for profile setup or consultation purposes.",
+    "NSMicrophoneUsageDescription": "We use your microphone to enable voice and video consultations with nutrition experts.",
+    "NSUserNotificationUsageDescription": "We use notifications to remind you about appointments, plans, and important updates."
+  }
+},
     "android": {
       "icon": "./assets/images/Android.png",
       "edgeToEdgeEnabled": true,
