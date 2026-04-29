@@ -214,16 +214,46 @@ const ProfileScreen = () => {
             </TouchableOpacity>
           </View>
 
+          {/* <Text style={styles.sectionTitle}>EDIT PROFILE</Text>
+
+          <View style={styles.listCard}>
+            <ProfileItem
+              icon={<Ionicons name="person-outline" size={22} color="#18B58A" />}
+              title="Personal Info"
+              onPress={() => router.push("/personalinfo")}
+            />
+            <ProfileItem
+              icon={<Ionicons name="medical-outline" size={22} color="#18B58A" />}
+              title="Medical Details"
+              onPress={() => router.push("/medicaldetail")}
+            />
+            <ProfileItem
+              icon={<Ionicons name="fitness-outline" size={22} color="#18B58A" />}
+              title="Lifestyle"
+              onPress={() => router.push("/lifestyle")}
+            />
+            <ProfileItem
+              icon={<Ionicons name="restaurant-outline" size={22} color="#18B58A" />}
+              title="Dietary Preferences"
+              onPress={() => router.push("dietarypreference")}
+            />
+            <ProfileItem
+              icon={<Ionicons name="trending-up-outline" size={22} color="#18B58A" />}
+              title="Health Goals"
+              onPress={() => router.push("/healthgoal")}
+            />
+          </View> */}
+
           <Text style={styles.sectionTitle}>HEALTH & WELLNESS</Text>
 
           <View style={styles.listCard}>
             <ProfileItem
-              icon={<Ionicons name="calendar-outline" size={22} color="#555" />}
+              icon={<Ionicons name="calendar-outline" size={22} color="#18B58A" />}
               title="My Appointments"
               onPress={() => router.push("/myappoinments")}
             />
             <ProfileItem
-              icon={<Ionicons name="document-text-outline" size={22} color="#555" />}
+              icon={<Ionicons name="document-text-outline" size={22} color="#18B58A" />}
               title="My Reports"
               onPress={() => router.push("/testreport")}
             />
@@ -232,20 +262,26 @@ const ProfileScreen = () => {
           <Text style={styles.sectionTitle}>ACCOUNT & SETTINGS</Text>
 
           <View style={styles.listCard}>
+            {/* <ProfileItem
+              icon={<Ionicons name="cart-outline" size={22} color="#18B58A" />}
+              title="My Purchases / Plans"
+              onPress={() => router.push("/purchase")}
+            /> */}
+
             <ProfileItem
-              icon={<MaterialIcons name="payment" size={22} color="#555" />}
+              icon={<MaterialIcons name="payment" size={22} color="#18B58A" />}
               title="Payment History"
               onPress={() => router.push("/paymenthistory")}
             />
 
             <ProfileItem
-              icon={<MaterialIcons name="support-agent" size={22} color="#555" />}
+              icon={<MaterialIcons name="support-agent" size={22} color="#18B58A" />}
               title="Help & Support"
               onPress={() => router.push("/helpsupport")}
             />
 
             <ProfileItem
-              icon={<Ionicons name="document-text-outline" size={22} color="#555" />}
+              icon={<Ionicons name="document-text-outline" size={22} color="#18B58A" />}
               title="Terms & Conditions"
               onPress={() => router.push("/termsconditions")}
             />
@@ -268,34 +304,34 @@ const ProfileScreen = () => {
         <BottomNavigator />
       </View>
       {showLogoutModal && (
-  <View style={styles.modalOverlay}>
-    <View style={styles.modalContainer}>
-      <Text style={styles.modalTitle}>Logout</Text>
-      <Text style={styles.modalText}>
-        Are you sure you want to log out?
-      </Text>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>Logout</Text>
+            <Text style={styles.modalText}>
+              Are you sure you want to log out?
+            </Text>
 
-      <View style={styles.modalButtons}>
-        <TouchableOpacity
-          style={styles.cancelBtn}
-          onPress={() => setShowLogoutModal(false)}
-        >
-          <Text style={styles.cancelText}>No</Text>
-        </TouchableOpacity>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => setShowLogoutModal(false)}
+              >
+                <Text style={styles.cancelText}>No</Text>
+              </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.confirmBtn}
-          onPress={() => {
-            setShowLogoutModal(false);
-            handleLogout();
-          }}
-        >
-          <Text style={styles.confirmText}>Yes</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </View>
-)}
+              <TouchableOpacity
+                style={styles.confirmBtn}
+                onPress={() => {
+                  setShowLogoutModal(false);
+                  handleLogout();
+                }}
+              >
+                <Text style={styles.confirmText}>Yes</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -474,69 +510,69 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   modalOverlay: {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: "rgba(0,0,0,0.4)",
-  justifyContent: "center",
-  alignItems: "center",
-  zIndex: 999,
-},
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 999,
+  },
 
-modalContainer: {
-  width: "80%",
-  backgroundColor: "#fff",
-  borderRadius: 16,
-  padding: 20,
-  alignItems: "center",
-},
+  modalContainer: {
+    width: "80%",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 20,
+    alignItems: "center",
+  },
 
-modalTitle: {
-  fontSize: 18,
-  fontWeight: "700",
-  marginBottom: 8,
-},
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
 
-modalText: {
-  fontSize: 14,
-  color: "#555",
-  textAlign: "center",
-  marginBottom: 20,
-},
+  modalText: {
+    fontSize: 14,
+    color: "#555",
+    textAlign: "center",
+    marginBottom: 20,
+  },
 
-modalButtons: {
-  flexDirection: "row",
-  width: "100%",
-  justifyContent: "space-between",
-},
+  modalButtons: {
+    flexDirection: "row",
+    width: "100%",
+    justifyContent: "space-between",
+  },
 
-cancelBtn: {
-  flex: 1,
-  paddingVertical: 10,
-  marginRight: 8,
-  borderRadius: 10,
-  backgroundColor: "#F3F4F6",
-  alignItems: "center",
-},
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    marginRight: 8,
+    borderRadius: 10,
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+  },
 
-confirmBtn: {
-  flex: 1,
-  paddingVertical: 10,
-  marginLeft: 8,
-  borderRadius: 10,
-  backgroundColor: "#EF4444",
-  alignItems: "center",
-},
+  confirmBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    marginLeft: 8,
+    borderRadius: 10,
+    backgroundColor: "#EF4444",
+    alignItems: "center",
+  },
 
-cancelText: {
-  color: "#333",
-  fontWeight: "600",
-},
+  cancelText: {
+    color: "#333",
+    fontWeight: "600",
+  },
 
-confirmText: {
-  color: "#fff",
-  fontWeight: "600",
-},
+  confirmText: {
+    color: "#fff",
+    fontWeight: "600",
+  },
 });

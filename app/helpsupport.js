@@ -42,7 +42,7 @@ const HelpSupport = () => {
 
             const enquiryData = {
                 subject: subject.trim(),
-                notes: message.trim()
+                notes: notes.trim()
             };
 
             const response = await appointmentInquiry(enquiryData);

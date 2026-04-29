@@ -10,7 +10,7 @@ const HOME_SCREENS = [
   '/testreport', '/appointmentbooking', '/checkoutscreen',
   '/packagedetails', '/packagecheckout', '/appointmentdetails',
   '/myappoinments', '/paymenthistory', '/termsconditions',
-  '/helpsupport', '/privacypolicy'
+  '/helpsupport', '/privacypolicy', '/personalinfo'
 ];
 
 export default function RootLayout() {
@@ -84,6 +84,13 @@ export default function RootLayout() {
         {/* <Stack.Screen name="coursedetailsscreen" />
         <Stack.Screen name="courseplayerscreen" />
         <Stack.Screen name="coursecheckoutccreen" /> */}
+        <Stack.Screen name="personalinfo" />
+        <Stack.Screen name="medicaldetail" />
+        <Stack.Screen name="lifestyle" />
+        <Stack.Screen name="dietarypreference" />
+        <Stack.Screen name="healthgoal" />
+        <Stack.Screen name="purchase" />
+
       </Stack>
     </ToastProvider>
   );

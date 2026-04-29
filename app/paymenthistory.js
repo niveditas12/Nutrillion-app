@@ -34,7 +34,7 @@ const PaymentHistoryScreen = () => {
         try {
             setLoading(true);
             const response = await getMyPurchases();
-            
+
             if (response.status && response.data) {
                 setPurchases(response.data.purchases || []);
                 setAppointments(response.data.appointmentHistory || []);
@@ -82,14 +82,14 @@ const PaymentHistoryScreen = () => {
     };
 
     const PackageCard = ({ purchase }) => {
-        const latestPayment = purchase.payment_history && purchase.payment_history.length > 0 
-            ? purchase.payment_history[0] 
+        const latestPayment = purchase.payment_history && purchase.payment_history.length > 0
+            ? purchase.payment_history[0]
             : null;
-        
+
         const paymentStatus = latestPayment?.payment_status || purchase.payment_status || 'pending';
         const displayAmount = latestPayment?.amount || purchase.total_amount || purchase.amount || '0';
         const transactionId = latestPayment?.transaction_id || purchase.transaction_id || 'N/A';
-        
+
         return (
             <View style={styles.card}>
                 <View style={styles.row}>
@@ -157,8 +157,8 @@ const PaymentHistoryScreen = () => {
                                 paymentStatus === 'failed' && { color: "#EF4444" },
                             ]}
                         >
-                            {paymentStatus === 'completed' ? 'Successful' : 
-                             paymentStatus === 'pending' ? 'Pending' : paymentStatus}
+                            {paymentStatus === 'completed' ? 'Successful' :
+                                paymentStatus === 'pending' ? 'Pending' : paymentStatus}
                         </Text>
                     </View>
                 </View>
@@ -175,13 +175,13 @@ const PaymentHistoryScreen = () => {
     };
 
     const AppointmentCard = ({ appointment }) => {
-        const paymentDetail = appointment.paymentDetails && appointment.paymentDetails.length > 0 
-            ? appointment.paymentDetails[appointment.paymentDetails.length - 1] 
+        const paymentDetail = appointment.paymentDetails && appointment.paymentDetails.length > 0
+            ? appointment.paymentDetails[appointment.paymentDetails.length - 1]
             : null;
-        
+
         const paymentStatus = paymentDetail?.status || appointment.payment_status || 'pending';
         const amount = paymentDetail?.amount ? (paymentDetail.amount / 100) : 0;
-        
+
         return (
             <View style={styles.card}>
                 <View style={styles.row}>
@@ -219,11 +219,11 @@ const PaymentHistoryScreen = () => {
                         </Text>
                     </View>
                     <View style={styles.detailItem}>
-                        <Ionicons 
-                            name={appointment.mode_consultation === 'video' ? "videocam-outline" : 
-                                  appointment.mode_consultation === 'audio' ? "call-outline" : "chatbubble-outline"} 
-                            size={14} 
-                            color="#666" 
+                        <Ionicons
+                            name={appointment.mode_consultation === 'video' ? "videocam-outline" :
+                                appointment.mode_consultation === 'audio' ? "call-outline" : "chatbubble-outline"}
+                            size={14}
+                            color="#666"
                         />
                         <Text style={styles.detailText}>
                             {appointment.mode_consultation || 'N/A'}
@@ -251,9 +251,9 @@ const PaymentHistoryScreen = () => {
                                 paymentStatus === 'failed' && { color: "#EF4444" },
                             ]}
                         >
-                            {paymentStatus === 'success' ? 'Successful' : 
-                             paymentStatus === 'created' ? 'Pending' : 
-                             paymentStatus === 'pending' ? 'Pending' : paymentStatus}
+                            {paymentStatus === 'success' ? 'Successful' :
+                                paymentStatus === 'created' ? 'Pending' :
+                                    paymentStatus === 'pending' ? 'Pending' : paymentStatus}
                         </Text>
                     </View>
                 </View>
@@ -290,14 +290,14 @@ const PaymentHistoryScreen = () => {
         }
 
         const data = activeTab === "Packages" ? purchases : appointments;
-        
+
         if (data.length === 0) {
             return (
                 <View style={styles.centerContainer}>
-                    <Ionicons 
-                        name={activeTab === "Packages" ? "cube-outline" : "calendar-outline"} 
-                        size={60} 
-                        color="#CCC" 
+                    <Ionicons
+                        name={activeTab === "Packages" ? "cube-outline" : "calendar-outline"}
+                        size={60}
+                        color="#CCC"
                     />
                     <Text style={styles.emptyText}>
                         No {activeTab.toLowerCase()} found
@@ -307,7 +307,7 @@ const PaymentHistoryScreen = () => {
         }
 
         return data.map((item) => (
-            activeTab === "Packages" ? 
+            activeTab === "Packages" ?
                 <PackageCard key={`purchase-${item.id}`} purchase={item} /> :
                 <AppointmentCard key={`appointment-${item.id}`} appointment={item} />
         ));
