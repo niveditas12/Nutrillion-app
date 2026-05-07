@@ -712,7 +712,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: Platform.OS === 'ios' ? 60 : 40,
+        paddingTop: Platform.OS === 'ios' ? 50 : 30,
         paddingBottom: 16,
     },
     scrollContent: {
