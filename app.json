@@ -3,7 +3,7 @@
   "expo": {
     "name": "Nutrillion",
     "slug": "nutrillion",
-    "version": "1.0.5",
+    "version": "1.0.7",
     "orientation": "portrait",
     "icon": "./assets/images/newlogo.png",
     "scheme": "nutrillionapp",
@@ -11,7 +11,7 @@
     "newArchEnabled": true,
     "ios": {
       "icon": "./assets/images/Android.png",
-       "buildNumber": "6",
+       "buildNumber": "7",
       "supportsTablet": true,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Nutrillion uses your photo library to allow you to upload profile pictures and share food images, reports, or progress photos with your nutritionist during consultations for better guidance.",
@@ -25,7 +25,7 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.nutrillion.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
