@@ -126,16 +126,6 @@ const PaymentHistoryScreen = () => {
                             {purchase.payment_method || 'N/A'}
                         </Text>
                     </View>
-                    {/* <View style={styles.detailItem}>
-                        <Ionicons 
-                            name={purchase.status === 'active' ? "checkmark-circle" : "time"} 
-                            size={14} 
-                            color={purchase.status === 'active' ? "#10B981" : "#F59E0B"} 
-                        />
-                        <Text style={styles.detailText}>
-                            {purchase.status || 'N/A'}
-                        </Text>
-                    </View> */}
                 </View>
 
                 <View style={styles.bottomRow}>
@@ -316,13 +306,15 @@ const PaymentHistoryScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Header - Updated with left alignment */}
+                {/* Header - Centered Title */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                         <Ionicons name="arrow-back" size={22} color="#111" />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Payment History</Text>
-                    {/* Empty view removed */}
+                    <View style={styles.headerCenter}>
+                        <Text style={styles.headerTitle}>Payment History</Text>
+                    </View>
+                    <View style={styles.headerRight} />
                 </View>
 
                 {/* Tabs */}
@@ -381,14 +373,14 @@ const styles = StyleSheet.create({
         minHeight: 300,
     },
 
-    /* Header - Updated */
+    /* Header - Centered */
     header: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 40,
         paddingBottom: 10,
-        gap: 12, // Consistent gap between back button and title
     },
     backButton: {
         width: 40,
@@ -398,10 +390,18 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+    headerCenter: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     headerTitle: {
         fontWeight: "700",
         fontSize: 24,
         color: "#111",
+    },
+    headerRight: {
+        width: 40, // Same width as back button for balance
     },
 
     /* Tabs */

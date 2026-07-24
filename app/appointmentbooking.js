@@ -109,7 +109,7 @@ const BookAppointmentScreen = () => {
             const selectedDateTime = new Date(date);
             selectedDateTime.setHours(selectedTime.getHours(), selectedTime.getMinutes(), 0, 0);
 
-           const bufferTime = new Date(now.getTime() + 30 * 60000);
+            const bufferTime = new Date(now.getTime() + 30 * 60000);
 
             if (selectedDateTime < bufferTime) {
                 showToast("Please select a time at least 30 minutes from now", "error");
@@ -470,7 +470,7 @@ const BookAppointmentScreen = () => {
                                             mode === "video" && styles.modeTextActive,
                                         ]}
                                     >
-                                        Video Call (₹{consultationFees.videocall})
+                                        Video Call
                                     </Text>
                                 </TouchableOpacity>
 
@@ -493,7 +493,7 @@ const BookAppointmentScreen = () => {
                                             mode === "voice" && styles.modeTextActive,
                                         ]}
                                     >
-                                        Voice Call (₹{consultationFees.audiocall})
+                                        Voice Call
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: "#FFF",
-        paddingVertical: height * 0.030
+        paddingVertical: height * 0.045
     },
     container: {
         flex: 1,
@@ -709,6 +709,8 @@ const styles = StyleSheet.create({
         right: 0,
         zIndex: 10,
         backgroundColor: "#FFF",
+        paddingTop: 40,
+
         flexDirection: "row",
         alignItems: "center",
         paddingHorizontal: HORIZONTAL_PADDING,
@@ -718,7 +720,7 @@ const styles = StyleSheet.create({
     scrollContent: {
         flexGrow: 1,
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 120,
+        paddingTop: 90,
         paddingBottom: 20,
     },
     headerTextWrapper: {

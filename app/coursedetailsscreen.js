@@ -1,524 +1,508 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import {
-    Image,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
-const CourseDetailsScreen = () => {
-    const router = useRouter();
-    const [scrollY, setScrollY] = useState(0);
-    const [expandedModule, setExpandedModule] = useState(0); // 0 = module 1 expanded, 1 = module 2 collapsed
+const { width,height } = Dimensions.get("window");
+const HORIZONTAL_PADDING = 20;
 
-    const handleScroll = (event) => {
-        setScrollY(event.nativeEvent.contentOffset.y);
-    };
+export default function CourseDetailsScreen() {
+  const router = useRouter();
 
-    const toggleModule = (index) => {
-        if (expandedModule === index) {
-            setExpandedModule(null);
-        } else {
-            setExpandedModule(index);
-        }
-    };
+  const objectives = [
+    "Recommended daily calcium and vitamin D requirements across pregnancy.",
+    "Common deficiency risks including low birth weight, gestational hypertension, and poor bone health.",
+    "Simple dietary sources and when supplementation should be discussed with a clinician.",
+  ];
 
-    return (
-        <SafeAreaView style={styles.container}>
-            {/* Header Image with Back Button - Fixed at top */}
-            <View style={styles.headerContainer}>
-                <Image
-                    source={require("../assets/images/login.png")}
-                    style={styles.headerImage}
-                />
-                <View style={[styles.topIcons, scrollY > 50 && styles.topIconsShadow]}>
-                    <TouchableOpacity
-                        style={styles.iconCircle}
-                        onPress={() => router.back()}
-                    >
-                        <Ionicons name="arrow-back" size={18} color="#111" />
-                    </TouchableOpacity>
+  const handleBack = () => {
+    router.back();
+  };
 
-                    <TouchableOpacity style={styles.iconCircle}>
-                        <Ionicons name="share-social-outline" size={18} color="#111" />
-                    </TouchableOpacity>
-                </View>
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Fixed Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+          <Icon name="arrow-left" size={22} color="#1F2937" />
+        </TouchableOpacity>
+
+        <View style={styles.headerCenter}>
+          <Text style={styles.moduleText}>MODULE 3 • LESSON 3 OF 6</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            Calcium & Vitamin D Requirements
+          </Text>
+        </View>
+
+        <TouchableOpacity style={styles.moreButton}>
+          <Icon name="dots-horizontal" size={22} color="#1F2937" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Scrollable Content */}
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* VIDEO - Full Width */}
+        <View style={styles.videoCard}>
+          <Image
+            source={{
+              uri: "https://images.unsplash.com/photo-1576091160550-2173dba999ef",
+            }}
+            style={styles.videoImage}
+          />
+
+          <View style={styles.playButton}>
+            <Icon name="play" size={42} color="#fff" />
+          </View>
+
+          <View style={styles.duration}>
+            <Text style={styles.durationText}>07:54 watched</Text>
+          </View>
+
+          <View style={styles.totalTime}>
+            <Text style={styles.durationText}>10:09 total</Text>
+          </View>
+        </View>
+
+        {/* TITLE */}
+        <View style={styles.content}>
+          <Text style={styles.lessonTitle}>
+            Calcium & Vitamin D Requirements During Pregnancy
+          </Text>
+
+          <View style={styles.metaRow}>
+            <Text style={styles.meta}>Module 3</Text>
+            <Text style={styles.dot}>•</Text>
+            <Text style={styles.meta}>11 min watch</Text>
+            <Text style={styles.dot}>•</Text>
+            <Text style={styles.meta}>Dr. Greg Kuhle</Text>
+          </View>
+
+          {/* TAGS */}
+          <View style={styles.tags}>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Micronutrients</Text>
+            </View>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Pregnancy</Text>
+            </View>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Video</Text>
+            </View>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Class</Text>
+            </View>
+          </View>
+
+          {/* ABOUT */}
+          <Text style={styles.sectionTitle}>About this lesson</Text>
+
+          <Text style={styles.paragraph}>
+            In this guided video lesson, Dr. Greg Kuhle explains why
+            calcium and Vitamin D are essential during pregnancy, how
+            deficiency affects nutritional and fetal health, and the
+            practical food and supplementation strategies learners
+            should understand before moving to the module quiz.
+          </Text>
+
+          {/* OBJECTIVES */}
+          <Text style={styles.sectionTitle}>What you will learn</Text>
+
+          {objectives.map((item, index) => (
+            <View key={index} style={styles.objective}>
+              <View style={styles.checkCircle}>
+                <Icon name="check" size={14} color="#16A34A" />
+              </View>
+              <Text style={styles.objectiveText}>{item}</Text>
+            </View>
+          ))}
+
+          {/* MATERIAL */}
+          <Text style={styles.sectionTitle}>Lesson materials</Text>
+
+          <View style={styles.materialCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.materialTitle}>Session notes</Text>
+              <Text style={styles.materialDesc}>
+                Key notes for quick revision
+              </Text>
+            </View>
+            <Icon name="download" size={22} color="#0F766E" />
+          </View>
+
+          <View style={styles.materialCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.materialTitle}>Saved timestamps</Text>
+              <Text style={styles.materialDesc}>
+                Return to the most important moments later
+              </Text>
+            </View>
+            <Icon name="clock-outline" size={22} color="#0F766E" />
+          </View>
+
+          {/* QUIZ */}
+          <View style={styles.quizCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.quizTitle}>Module Quiz Available</Text>
+              <Text style={styles.quizSub}>
+                Test your understanding of the lesson
+              </Text>
             </View>
 
-            {/* Scrollable Content */}
-            <ScrollView
-                style={styles.scrollView}
-                showsVerticalScrollIndicator={false}
-                onScroll={handleScroll}
-                scrollEventThrottle={16}
-                contentContainerStyle={styles.scrollContent}
-            >
-                <View style={styles.card}>
-                    <Text style={styles.badge}>BESTSELLER</Text>
+            <TouchableOpacity style={styles.viewBtn}>
+              <Text style={styles.viewText}>View</Text>
+            </TouchableOpacity>
+          </View>
 
-                    <Text style={styles.title}>
-                        Weight Management & Diet Planning Certification
-                    </Text>
-                    <Text style={styles.meta}>
-                        ⭐ 4.8 (2.1k reviews)   👥 12.5k Students
-                    </Text>
+          {/* NEXT LESSON */}
+          <Text style={styles.nextLabel}>UP NEXT</Text>
 
-                    <Text style={styles.meta}>⏱ 4h 30m Total</Text>
-                    
-                    <View style={styles.tabs}>
-                        <Text style={styles.activeTab}>Overview</Text>
-                        <Text style={styles.tab}>Curriculum (24)</Text>
-                        <Text style={styles.tab}>Reviews</Text>
-                    </View>
-                    
-                    <Text style={styles.sectionTitle}>About This Course</Text>
-                    <Text style={styles.desc}>
-                        Master the science of weight management and clinical diet planning.
-                        This comprehensive certification course is designed for health
-                        enthusiasts and aspiring nutritionists to understand macronutrients,
-                        calorie tracking, and sustainable diet strategies.
-                    </Text>
-                    
-                    <Text style={styles.sectionTitle}>What You'll Learn</Text>
-
-                    {[
-                        "Create personalized diet plans",
-                        "Understand BMR and TDEE calculations",
-                        "Manage weight plateaus effectively",
-                        "Earn an accredited certificate",
-                    ].map((item, index) => (
-                        <View key={index} style={styles.learnItem}>
-                            <View style={styles.checkCircle}>
-                                <Ionicons name="checkmark" size={14} color="#18B58A" />
-                            </View>
-                            <Text style={styles.learnText}>{item}</Text>
-                        </View>
-                    ))}
-
-                    <Text style={styles.sectionTitle}>Instructor</Text>
-
-                    <View style={styles.instructorCard}>
-                        <Image
-                            source={require("../assets/images/login.png")}
-                            style={styles.instructorImg}
-                        />
-
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.instructorName}>Dr. Priya Desai</Text>
-                            <Text style={styles.instructorRole}>
-                                Clinical Nutritionist & Dietitian
-                            </Text>
-
-                            <View style={styles.instructorStats}>
-                                <Text style={styles.stat}>⭐ 4.9 Rating</Text>
-                                <Text style={styles.stat}>👥 15 Courses</Text>
-                            </View>
-                        </View>
-                    </View>
-                    
-                    {/* CURRICULUM */}
-                    <Text style={styles.sectionTitle}>Course Curriculum</Text>
-
-                    {/* Module 1 - Expanded */}
-                    <View style={styles.moduleCard}>
-                        <TouchableOpacity 
-                            style={styles.moduleHeader} 
-                            onPress={() => toggleModule(0)}
-                            activeOpacity={0.7}
-                        >
-                            <View>
-                                <Text style={styles.moduleTitle}>
-                                    Module 1: Fundamentals of Nutrition
-                                </Text>
-                                <Text style={styles.moduleSub}>
-                                    4 Lessons • 45 mins
-                                </Text>
-                            </View>
-                            <Ionicons 
-                                name={expandedModule === 0 ? "chevron-up" : "chevron-down"} 
-                                size={18} 
-                                color="#555" 
-                            />
-                        </TouchableOpacity>
-
-                        {expandedModule === 0 && (
-                            <>
-                                {/* Lessons */}
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="play-circle" size={20} color="#18B58A" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Introduction to Macronutrients
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Video • 12:30</Text>
-                                    </View>
-                                    <Text style={styles.preview}>Preview</Text>
-                                </View>
-
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="play-circle" size={20} color="#18B58A" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Understanding Micronutrients
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Video • 15:00</Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="document-text" size={20} color="#999" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Daily Recommended Intake Guide
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Reading • 5 mins</Text>
-                                    </View>
-                                </View>
-                            </>
-                        )}
-                    </View>
-
-                    {/* Module 2 - Collapsible */}
-                    <View style={styles.moduleCard}>
-                        <TouchableOpacity 
-                            style={styles.moduleHeader} 
-                            onPress={() => toggleModule(1)}
-                            activeOpacity={0.7}
-                        >
-                            <View>
-                                <Text style={styles.moduleTitle}>
-                                    Module 2: Energy Balance & BMR
-                                </Text>
-                                <Text style={styles.moduleSub}>
-                                    5 Lessons • 1h 10m
-                                </Text>
-                            </View>
-                            <Ionicons 
-                                name={expandedModule === 1 ? "chevron-up" : "chevron-down"} 
-                                size={18} 
-                                color="#555" 
-                            />
-                        </TouchableOpacity>
-
-                        {expandedModule === 1 && (
-                            <>
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="play-circle" size={20} color="#18B58A" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Understanding BMR Basics
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Video • 15:00</Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="play-circle" size={20} color="#18B58A" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            TDEE Calculation Methods
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Video • 20:00</Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="document-text" size={20} color="#999" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Energy Balance Worksheet
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Reading • 10 mins</Text>
-                                    </View>
-                                </View>
-                            </>
-                        )}
-                    </View>
-
-                    {/* Module 3 */}
-                    <View style={styles.moduleCard}>
-                        <TouchableOpacity 
-                            style={styles.moduleHeader} 
-                            onPress={() => toggleModule(2)}
-                            activeOpacity={0.7}
-                        >
-                            <View>
-                                <Text style={styles.moduleTitle}>
-                                    Module 3: Diet Planning Strategies
-                                </Text>
-                                <Text style={styles.moduleSub}>
-                                    6 Lessons • 1h 30m
-                                </Text>
-                            </View>
-                            <Ionicons 
-                                name={expandedModule === 2 ? "chevron-up" : "chevron-down"} 
-                                size={18} 
-                                color="#555" 
-                            />
-                        </TouchableOpacity>
-
-                        {expandedModule === 2 && (
-                            <>
-                                <View style={styles.lessonItem}>
-                                    <Ionicons name="play-circle" size={20} color="#18B58A" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.lessonTitle}>
-                                            Creating Personalized Meal Plans
-                                        </Text>
-                                        <Text style={styles.lessonMeta}>Video • 25:00</Text>
-                                    </View>
-                                </View>
-                            </>
-                        )}
-                    </View>
-                </View>
-            </ScrollView>
-
-            {/* Bottom Bar - Fixed at bottom */}
-            <View style={styles.bottomBar}>
-                <Text style={styles.price}>₹1,499</Text>
-                <TouchableOpacity 
-                    style={styles.enrollBtnFixed}
-                    onPress={() => router.push('/courseplayerscreen')}
-                >
-                    <Text style={styles.enrollTextFixed}>Enroll Now</Text>
-                </TouchableOpacity>
+          <TouchableOpacity style={styles.nextCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.nextTitle}>
+                Omega-3 Fatty Acids in Pregnancy
+              </Text>
+              <Text style={styles.nextMeta}>
+                Lesson 4 • 14 min watch
+              </Text>
             </View>
-        </SafeAreaView>
-    );
-};
+            <Icon name="chevron-right-circle" size={32} color="#10B981" />
+          </TouchableOpacity>
+
+          <View style={{ height: 90 }} />
+        </View>
+      </ScrollView>
+
+      {/* BOTTOM BUTTON */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity style={styles.completeBtn}>
+          <Icon name="check-circle" size={22} color="#fff" />
+          <Text style={styles.completeText}>Mark as Complete</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#FFF",
-    },
-    headerContainer: {
-        position: "relative",
-    },
-    headerImage: {
-        width: "100%",
-        height: 220,
-    },
-    topIcons: {
-        position: "absolute",
-        top: 60,
-        left: 20,
-        right: 20,
-        flexDirection: "row",
-        justifyContent: "space-between",
-    },
-    topIconsShadow: {
-        // Optional: Add shadow effect when scrolling
-    },
-    iconCircle: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: "#FFF",
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-    },
-    scrollView: {
-        flex: 1,
-    },
-    scrollContent: {
-        paddingBottom: 100, // Space for bottom bar
-    },
-    card: {
-        backgroundColor: "#FFF",
-        padding: 20,
-        paddingBottom: 30,
-    },
-    badge: {
-        backgroundColor: "#0ca678",
-        color: "#FFF",
-        alignSelf: "flex-start",
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 6,
-        fontSize: 12,
-        fontWeight: "700",
-        marginBottom: 10,
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: "700",
-        color: "#111",
-        marginBottom: 8,
-    },
-    meta: {
-        fontSize: 12,
-        color: "#777",
-        marginBottom: 8,
-    },
-    tabs: {
-        flexDirection: "row",
-        gap: 20,
-        marginTop: 16,
-        marginBottom: 10,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F0F0F0",
-    },
-    activeTab: {
-        color: "#18B58A",
-        fontWeight: "600",
-        borderBottomWidth: 2,
-        borderBottomColor: "#18B58A",
-        paddingBottom: 8,
-    },
-    tab: {
-        color: "#777",
-        fontWeight: "500",
-        paddingBottom: 8,
-    },
-    sectionTitle: {
-        fontSize: 16,
-        fontWeight: "700",
-        marginTop: 16,
-        marginBottom: 8,
-    },
-    desc: {
-        fontSize: 14,
-        color: "#666",
-        lineHeight: 18,
-    },
-    learnItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    checkCircle: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        backgroundColor: "#EAF7F2",
-        alignItems: "center",
-        justifyContent: "center",
-        marginRight: 10,
-    },
-    learnText: {
-        fontSize: 13,
-        color: "#333",
-    },
-    // Instructor
-    instructorCard: {
-        flexDirection: "row",
-        backgroundColor: "#FFF",
-        padding: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#EEE",
-        alignItems: "center",
-    },
-    instructorImg: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        marginRight: 10,
-    },
-    instructorName: {
-        fontSize: 15,
-        fontWeight: "700",
-    },
-    instructorRole: {
-        fontSize: 13,
-        color: "#777",
-        marginTop: 4,
-    },
-    instructorStats: {
-        flexDirection: "row",
-        gap: 10,
-        marginTop: 4,
-    },
-    stat: {
-        fontSize: 12,
-        color: "#777",
-    },
-    // Curriculum
-    moduleCard: {
-        backgroundColor: "#F9F9F9",
-        borderRadius: 12,
-        padding: 12,
-        marginBottom: 12,
-    },
-    moduleHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    moduleTitle: {
-        fontSize: 16,
-        fontWeight: "600",
-    },
-    moduleSub: {
-        fontSize: 12,
-        color: "#777",
-    },
-    lessonItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginTop: 12,
-        gap: 10,
-    },
-    lessonTitle: {
-        fontSize: 14,
-        fontWeight: "500",
-    },
-    lessonMeta: {
-        fontSize: 12,
-        color: "#777",
-    },
-    preview: {
-        fontSize: 12,
-        color: "#18B58A",
-        fontWeight: "600",
-    },
-    // Bottom Bar - Fixed at bottom
-    bottomBar: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: "#FFF",
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: 16,
-        borderTopWidth: 1,
-        borderTopColor: "#EEE",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 5,
-    },
-    price: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#111",
-    },
-    enrollBtnFixed: {
-        backgroundColor: "#0ca678",
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 8,
-    },
-    enrollTextFixed: {
-        color: "#FFF",
-        fontWeight: "600",
-        fontSize: 14,
-    },
-});
+  container: {
+    flex: 1,
+    backgroundColor: "#F5F7F8",
+        paddingVertical: height * 0.030
 
-export default CourseDetailsScreen;
+  },
+
+  // Fixed Header Styles
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 45,
+    paddingBottom: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#F3F5F2",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  moreButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#F3F5F2",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerCenter: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  moduleText: {
+    fontSize: 10,
+    color: "#7B8794",
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  headerTitle: {
+    marginTop: 4,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1F2937",
+  },
+
+  scrollContent: {
+    paddingBottom: 20,
+  },
+
+  /* ---------- VIDEO - Full Width ---------- */
+  videoCard: {
+    marginTop: 0,
+    borderRadius: 0,
+    overflow: "hidden",
+    backgroundColor: "#000",
+    width: "100%",
+  },
+  videoImage: {
+    width: "100%",
+    height: 250,
+  },
+  playButton: {
+    position: "absolute",
+    alignSelf: "center",
+    top: "38%",
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  duration: {
+    position: "absolute",
+    bottom: 12,
+    left: 12,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  totalTime: {
+    position: "absolute",
+    bottom: 12,
+    right: 12,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  durationText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  /* ---------- CONTENT ---------- */
+  content: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 18,
+  },
+  lessonTitle: {
+    fontSize: 24,
+    color: "#1F2937",
+    fontWeight: "700",
+    lineHeight: 32,
+  },
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: 10,
+    alignItems: "center",
+  },
+  meta: {
+    color: "#6B7280",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  dot: {
+    marginHorizontal: 8,
+    color: "#D1D5DB",
+    fontSize: 14,
+  },
+
+  /* ---------- TAGS ---------- */
+  tags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: 16,
+    marginBottom: 22,
+  },
+  tag: {
+    backgroundColor: "#E7F8EF",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 18,
+    marginRight: 10,
+    marginBottom: 8,
+  },
+  tagText: {
+    color: "#0F766E",
+    fontWeight: "600",
+    fontSize: 12,
+  },
+
+  /* ---------- SECTION ---------- */
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#111827",
+    marginBottom: 12,
+    marginTop: 8,
+  },
+  paragraph: {
+    fontSize: 15,
+    lineHeight: 24,
+    color: "#4B5563",
+    marginBottom: 20,
+  },
+
+  /* ---------- OBJECTIVES ---------- */
+  objective: {
+    flexDirection: "row",
+    marginBottom: 16,
+    alignItems: "flex-start",
+  },
+  checkCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#DCFCE7",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+    marginTop: 2,
+  },
+  objectiveText: {
+    flex: 1,
+    color: "#374151",
+    fontSize: 15,
+    lineHeight: 22,
+  },
+
+  /* ---------- MATERIALS ---------- */
+  materialCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  materialTitle: {
+    fontWeight: "700",
+    fontSize: 16,
+    color: "#1F2937",
+  },
+  materialDesc: {
+    marginTop: 4,
+    color: "#6B7280",
+    fontSize: 13,
+  },
+
+  /* ---------- QUIZ ---------- */
+  quizCard: {
+    marginTop: 20,
+    backgroundColor: "#DDF8E8",
+    borderRadius: 18,
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  quizTitle: {
+    color: "#065F46",
+    fontWeight: "700",
+    fontSize: 17,
+  },
+  quizSub: {
+    marginTop: 4,
+    color: "#047857",
+    fontSize: 13,
+  },
+  viewBtn: {
+    backgroundColor: "#10B981",
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  viewText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 15,
+  },
+
+  /* ---------- NEXT ---------- */
+  nextLabel: {
+    marginTop: 26,
+    color: "#9CA3AF",
+    fontWeight: "700",
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  nextCard: {
+    marginTop: 10,
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  nextTitle: {
+    fontWeight: "700",
+    fontSize: 17,
+    color: "#1F2937",
+  },
+  nextMeta: {
+    marginTop: 4,
+    color: "#6B7280",
+    fontSize: 13,
+  },
+
+  /* ---------- FOOTER ---------- */
+  bottomBar: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingVertical: 14,
+    paddingBottom: 20,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F0F0",
+  },
+  completeBtn: {
+    backgroundColor: "#0F766E",
+    height: 54,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  completeText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+    marginLeft: 10,
+  },
+});

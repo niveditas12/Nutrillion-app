@@ -42,7 +42,7 @@ const HelpSupport = () => {
 
             const enquiryData = {
                 subject: subject.trim(),
-                notes: notes.trim()
+                notes: message.trim()
             };
 
             const response = await appointmentInquiry(enquiryData);
@@ -68,7 +68,7 @@ const HelpSupport = () => {
             style={styles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            {/* Header - Updated with left alignment */}
+            {/* Header - Centered */}
             <View style={styles.header}>
                 <TouchableOpacity
                     onPress={() => router.back()}
@@ -78,8 +78,11 @@ const HelpSupport = () => {
                     <Ionicons name="arrow-back" size={22} color="#111" />
                 </TouchableOpacity>
 
-                <Text style={styles.headerTitle}>Enquiry & Support</Text>
-                {/* Empty view removed */}
+                <View style={styles.headerCenter}>
+                    <Text style={styles.headerTitle}>Enquiry & Support</Text>
+                </View>
+
+                <View style={styles.headerRight} />
             </View>
 
             <ScrollView
@@ -151,16 +154,16 @@ const styles = StyleSheet.create({
     scroll: {
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 20,
-        paddingBottom:20,
+        paddingBottom: 20,
     },
-    /* Header - Updated */
+    /* Header - Centered */
     header: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 40,
         paddingBottom: 10,
-        gap: 12, // Consistent gap between back button and title
     },
     backButton: {
         width: 40,
@@ -170,10 +173,18 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+    headerCenter: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     headerTitle: {
         fontWeight: "700",
         fontSize: 24,
         color: "#111",
+    },
+    headerRight: {
+        width: 40, // Same width as back button for balance
     },
 
     infoCard: {

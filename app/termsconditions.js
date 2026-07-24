@@ -30,7 +30,7 @@ const TermsConditionsScreen = () => {
     try {
       setLoading(true);
       const response = await getTermsConditions();
-      
+
       if (response && response.status === true) {
         setTermsData(response.data);
       } else {
@@ -58,13 +58,15 @@ const TermsConditionsScreen = () => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* Header - Updated with left alignment */}
+          {/* Header - Centered */}
           <View style={styles.fixedHeader}>
             <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
               <Ionicons name="arrow-back" size={24} color="#111" />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Terms & Conditions</Text>
-            {/* Placeholder removed */}
+            <View style={styles.headerCenter}>
+              <Text style={styles.headerTitle}>Terms & Conditions</Text>
+            </View>
+            <View style={styles.headerRight} />
           </View>
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#18B58A" />
@@ -79,13 +81,15 @@ const TermsConditionsScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Header - Updated with left alignment */}
+        {/* Header - Centered */}
         <View style={styles.fixedHeader}>
           <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#111" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Terms & Conditions</Text>
-          {/* Placeholder removed */}
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Terms & Conditions</Text>
+          </View>
+          <View style={styles.headerRight} />
         </View>
 
         <ScrollView
@@ -231,7 +235,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFF",
   },
-  /* Header - Updated */
+  /* Header - Centered */
   fixedHeader: {
     position: "absolute",
     top: 0,
@@ -241,11 +245,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 40,
     height: 100,
     borderBottomColor: "#F0F0F0",
-    gap: 12, // Consistent gap between back button and title
   },
   backButton: {
     width: 40,
@@ -255,12 +259,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  headerCenter: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: "700",
     color: "#111",
   },
-  // placeholder style removed
+  headerRight: {
+    width: 40,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,

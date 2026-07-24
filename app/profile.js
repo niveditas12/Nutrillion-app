@@ -1,10 +1,10 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
+import { Dimensions } from "react-native";
 
 import {
   ActivityIndicator,
-  Dimensions,
   Image,
   SafeAreaView,
   ScrollView,
@@ -29,6 +29,7 @@ const ProfileScreen = () => {
   const [imageError, setImageError] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  
   const fetchProfileData = async () => {
     try {
       setLoading(true);
@@ -214,9 +215,10 @@ const ProfileScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {/* <Text style={styles.sectionTitle}>EDIT PROFILE</Text>
+          <Text style={styles.sectionTitle}>EDIT PROFILE</Text>
 
           <View style={styles.listCard}>
+
             <ProfileItem
               icon={<Ionicons name="person-outline" size={22} color="#18B58A" />}
               title="Personal Info"
@@ -242,7 +244,8 @@ const ProfileScreen = () => {
               title="Health Goals"
               onPress={() => router.push("/healthgoal")}
             />
-          </View> */}
+         
+          </View>
 
           <Text style={styles.sectionTitle}>HEALTH & WELLNESS</Text>
 
@@ -257,16 +260,21 @@ const ProfileScreen = () => {
               title="My Reports"
               onPress={() => router.push("/testreport")}
             />
+              <ProfileItem
+              icon={<Ionicons name="calendar-outline" size={22} color="#18B58A" />}
+              title="Diet Plan"
+              onPress={() => router.push("/dietplanscreen")}
+            />
           </View>
 
           <Text style={styles.sectionTitle}>ACCOUNT & SETTINGS</Text>
 
           <View style={styles.listCard}>
-            {/* <ProfileItem
+            <ProfileItem
               icon={<Ionicons name="cart-outline" size={22} color="#18B58A" />}
               title="My Purchases / Plans"
               onPress={() => router.push("/purchase")}
-            /> */}
+            />
 
             <ProfileItem
               icon={<MaterialIcons name="payment" size={22} color="#18B58A" />}
@@ -347,6 +355,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
+      paddingTop: 40, 
   },
   fixedHeader: {
     position: "absolute",

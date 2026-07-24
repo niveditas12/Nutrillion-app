@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "Nutrillion",
@@ -10,14 +9,18 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "bundleIdentifier": "com.nutrillion.app",
       "icon": "./assets/images/Android.png",
-       "buildNumber": "7",
+      "buildNumber": "7",
       "supportsTablet": true,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Nutrillion uses your photo library to allow you to upload profile pictures and share food images, reports, or progress photos with your nutritionist during consultations for better guidance.",
         "NSCameraUsageDescription": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
         "NSMicrophoneUsageDescription": "Nutrillion uses your microphone to enable voice and video consultations with nutrition experts.",
-        "NSUserNotificationUsageDescription": "Nutrillion uses notifications to remind you about appointments, consultations, and plan updates."
+        "NSUserNotificationUsageDescription": "Nutrillion uses notifications to remind you about appointments, consultations, and plan updates.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
       }
     },
     "android": {
@@ -27,6 +30,8 @@
       "package": "com.nutrillion.app",
       "versionCode": 7,
       "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.CAMERA",
@@ -55,6 +60,13 @@
         {
           "photosPermission": "Nutrillion uses your photo library to allow you to upload profile pictures and share food images, reports, or progress photos with your nutritionist during consultations for better guidance.",
           "cameraPermission": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance."
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
         }
       ]
     ],

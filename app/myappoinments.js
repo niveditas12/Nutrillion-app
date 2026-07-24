@@ -173,10 +173,7 @@ const MyAppoinmentsScreen = () => {
         switch (activeTab) {
             case "Upcoming":
                 return allAppointments.filter(a => {
-                    // Check if appointment is upcoming (status 0 or 1)
                     const isUpcomingStatus = a.status === 0 || a.status === 1;
-
-                    // Check if appointment date is today or in future
                     if (a.appointment_date) {
                         const appointmentDate = new Date(a.appointment_date);
                         appointmentDate.setHours(0, 0, 0, 0);
@@ -188,10 +185,7 @@ const MyAppoinmentsScreen = () => {
 
             case "Completed":
                 return allAppointments.filter(a => {
-                    // Check if appointment is completed (status 2)
                     const isCompletedStatus = a.status === 2;
-
-                    // Check if appointment date is in past
                     if (a.appointment_date) {
                         const appointmentDate = new Date(a.appointment_date);
                         appointmentDate.setHours(0, 0, 0, 0);
@@ -267,7 +261,6 @@ const MyAppoinmentsScreen = () => {
 
     const filteredAppointments = getFilteredAppointments();
 
-
     const groupedAppointments = filteredAppointments.reduce((groups, appointment) => {
         const date = formatDisplayDate(appointment.appointment_date);
         if (!groups[date]) {
@@ -276,7 +269,6 @@ const MyAppoinmentsScreen = () => {
         groups[date].push(appointment);
         return groups;
     }, {});
-
 
     const sortedDates = Object.keys(groupedAppointments).sort((a, b) => {
         if (a === 'TODAY') return -1;
@@ -292,7 +284,6 @@ const MyAppoinmentsScreen = () => {
                 <View style={styles.container}>
                     <View style={styles.fixedHeader}>
                         <Text style={styles.headerTitle}>My Appointments</Text>
-                        {/* <Ionicons name="calendar-outline" size={24} color="#18B58A" /> */}
                     </View>
                     <View style={styles.tabsContainer}>
                         {["Upcoming", "Completed", "Cancelled"].map(tab => (
@@ -315,6 +306,7 @@ const MyAppoinmentsScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
+                {/* Header - Fixed (NO absolute positioning) */}
                 <View style={styles.fixedHeader}>
                     <Text style={styles.headerTitle}>My Appointments</Text>
                     <TouchableOpacity onPress={onRefresh}>
@@ -322,7 +314,9 @@ const MyAppoinmentsScreen = () => {
                     </TouchableOpacity>
                 </View>
 
+                {/* ScrollView - Updated */}
                 <ScrollView
+                    style={styles.scrollView}
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
@@ -334,7 +328,6 @@ const MyAppoinmentsScreen = () => {
                         />
                     }
                 >
-
                     <View style={styles.tabsContainer}>
                         {["Upcoming", "Completed", "Cancelled"].map(tab => (
                             <TouchableOpacity
@@ -382,7 +375,6 @@ const MyAppoinmentsScreen = () => {
 
                     {filteredAppointments.length === 0 ? (
                         <View style={styles.emptyContainer}>
-                            {/* <Ionicons name="calendar-outline" size={60} color="#ccc" /> */}
                             <Text style={styles.emptyText}>No {activeTab.toLowerCase()} appointments</Text>
                         </View>
                     ) : (
@@ -450,7 +442,6 @@ const MyAppoinmentsScreen = () => {
                                                     {getConsultationType(appointment)} · {appointment.age || '30'} mins
                                                 </Text>
                                             </View>
-
 
                                             <View style={styles.statusBadgesRow}>
                                                 <View style={[styles.statusBadge, { backgroundColor: followupDisplay.color + '20' }]}>
@@ -539,7 +530,6 @@ const MyAppoinmentsScreen = () => {
                             </View>
                         ))
                     )}
-
                 </ScrollView>
             </View>
             <BottomNavigator />
@@ -549,41 +539,52 @@ const MyAppoinmentsScreen = () => {
 
 export default MyAppoinmentsScreen;
 
+// ============================================
+// STYLES - FIXED (Same as PersonalInfoScreen)
+// ============================================
 const styles = StyleSheet.create({
+    // ✅ Changed: Removed paddingVertical
     safeArea: {
         flex: 1,
         backgroundColor: "#F8F9FB",
-        paddingVertical: height * 0.030
     },
     container: {
         flex: 1,
         backgroundColor: "#F8F9FB",
     },
+    
+    // ✅ Changed: Removed position:absolute, added borderBottom
     fixedHeader: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 10,
-        backgroundColor: "#F8F9FB",
+        height: 82,
+        paddingTop: 40,
+        paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 40,
-        paddingBottom: 10,
+        backgroundColor: "#F8F9FB",
+        borderBottomWidth: 1,
+        borderBottomColor: "#F0F0F0",
     },
+    
     headerTitle: {
         fontSize: 26,
         fontWeight: "700",
         color: "#222",
     },
-    scrollContent: {
-        flexGrow: 1,
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 100,
-        paddingBottom: 20,
+    
+    // ✅ Added: New style
+    scrollView: {
+        flex: 1,
+        backgroundColor: "#F8F9FB",
     },
+    
+    // ✅ Changed: paddingTop from 100 to 10
+    scrollContent: {
+        paddingHorizontal: HORIZONTAL_PADDING,
+        paddingTop: 10,
+        paddingBottom: 80, // Extra space for BottomNavigator
+    },
+    
     tabsContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -782,9 +783,9 @@ const styles = StyleSheet.create({
     disabledPrimaryBtn: {
         backgroundColor: "#ccc",
     },
-    // disabledText: {
-    //     color: "#999",
-    // },
+    disabledText: {
+        color: "#999",
+    },
     supportBtn: {
         flex: 1,
         flexDirection: "row",

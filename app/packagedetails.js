@@ -17,6 +17,8 @@ import RazorpayCheckout from 'react-native-razorpay';
 import { createPurchaseOrder, verifyPurchasePayment } from "../apis/api";
 import { useToast } from "../components/contexts/ToastContext";
 
+const RAZORPAY_KEY = process.env.EXPO_PUBLIC_RAZORPAY_KEY || "rzp_live_mXbMcDGpxyATqU";
+
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
@@ -48,10 +50,8 @@ const PackageDetailsScreen = () => {
         allVariants: params.allVariants ? JSON.parse(params.allVariants) : []
     });
 
-    // Add cleanup effect
     useEffect(() => {
         return () => {
-            // Cleanup when component unmounts
             if (isPaymentInProgress) {
                 showToast("Payment cancelled", "info");
             }
@@ -89,9 +89,10 @@ const PackageDetailsScreen = () => {
         }
     };
 
+    // Web Razorpay script loader
     const loadRazorpayScript = () => {
         return new Promise((resolve) => {
-            if (typeof document === "undefined") {
+            if (Platform.OS !== 'web' || typeof document === "undefined") {
                 resolve(false);
                 return;
             }
@@ -112,16 +113,13 @@ const PackageDetailsScreen = () => {
         });
     };
 
-    const handleRazorpayPayment = async (
-        orderId,
-        amount,
-        purchaseId
-    ) => {
+    // Unified payment handler
+    const handleRazorpayPayment = async (orderId, amount, purchaseId) => {
         setLoading(true);
         setIsPaymentInProgress(true);
 
         const options = {
-            key: "rzp_live_mXbMcDGpxyATqU",
+            key: RAZORPAY_KEY,
             amount: Math.round(parseFloat(amount) * 100),
             currency: "INR",
             name: "Nutrillion",
@@ -133,64 +131,79 @@ const PackageDetailsScreen = () => {
                 contact: "9999999999",
             },
             theme: { color: "#0f9d58" },
-            handler: async (response) => {
-                try {
-                    setVerifying(true);
-                    setIsPaymentInProgress(false);
-
-                    const verificationData = {
-                        razorpay_order_id: response.razorpay_order_id,
-                        razorpay_payment_id: response.razorpay_payment_id,
-                        razorpay_signature: response.razorpay_signature,
-                        purchase_id: parseInt(purchaseId),
-                    };
-
-                    const verifyResponse = await verifyPurchasePayment(verificationData);
-
-                    if (verifyResponse?.status === true) {
-                        showToast("Payment Successful! Your purchase is confirmed 🎉", "success");
-
-                        setTimeout(() => {
-                            router.replace({
-                                pathname: "/home",
-                                params: {
-                                    purchaseId,
-                                    programName: packageData.programName,
-                                    amount: formatPrice(prices.totalPrice),
-                                },
-                            });
-                        }, 1200);
-                    } else {
-                        showToast(
-                            verifyResponse?.message || "Payment verification failed. Please contact support.",
-                            "error"
-                        );
-                        setLoading(false);
-                        setVerifying(false);
-                    }
-                } catch (err) {
-                    console.error("Payment verification error:", err);
-                    showToast(
-                        err?.message || "Payment verification failed. Please contact support.",
-                        "error"
-                    );
-                    setLoading(false);
-                    setVerifying(false);
-                }
-            },
             modal: {
                 ondismiss: () => {
                     setLoading(false);
-                    setVerifying(false);
                     setIsPaymentInProgress(false);
                     showToast("Payment cancelled", "info");
                 },
             },
         };
 
+        // Payment success handler
+        const handlePaymentSuccess = async (response) => {
+            try {
+                setVerifying(true);
+                setIsPaymentInProgress(false);
+
+                const verificationData = {
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    purchase_id: parseInt(purchaseId),
+                };
+
+                const verifyResponse = await verifyPurchasePayment(verificationData);
+
+                if (verifyResponse?.status === true) {
+                    showToast("Payment Successful! Your purchase is confirmed 🎉", "success");
+
+                    setTimeout(() => {
+                        router.replace({
+                            pathname: "/home",
+                            params: {
+                                purchaseId,
+                                programName: packageData.programName,
+                                amount: formatPrice(prices.totalPrice),
+                            },
+                        });
+                    }, 1200);
+                } else {
+                    showToast(
+                        verifyResponse?.message || "Payment verification failed. Please contact support.",
+                        "error"
+                    );
+                }
+            } catch (err) {
+                console.error("Payment verification error:", err);
+                showToast(
+                    err?.message || "Payment verification failed. Please contact support.",
+                    "error"
+                );
+            } finally {
+                setLoading(false);
+                setVerifying(false);
+            }
+        };
+
+        const handlePaymentError = (error) => {
+            setLoading(false);
+            setIsPaymentInProgress(false);
+
+            if (error.code === 0) {
+                showToast("Payment cancelled", "info");
+            } else {
+                showToast(
+                    error.description || "Payment failed. Please try again.",
+                    "error"
+                );
+            }
+        };
+
         if (Platform.OS === "web") {
             const loaded = await loadRazorpayScript();
-            if (!loaded) {
+
+            if (!loaded || !window.Razorpay) {
                 showToast("Razorpay SDK failed to load", "error");
                 setLoading(false);
                 setIsPaymentInProgress(false);
@@ -198,24 +211,17 @@ const PackageDetailsScreen = () => {
             }
 
             const rzp = new window.Razorpay(options);
+
+            rzp.on("payment.success", handlePaymentSuccess);
+            rzp.on("payment.failed", function (response) {
+                handlePaymentError(response.error);
+            });
+
             rzp.open();
         } else {
             RazorpayCheckout.open(options)
-                .then(options.handler)
-                .catch((error) => {
-                    setLoading(false);
-                    setVerifying(false);
-                    setIsPaymentInProgress(false);
-                    // Don't show error for cancellation
-                    if (error.code === 0) {
-                        showToast("Payment cancelled", "info");
-                    } else {
-                        showToast(
-                            error.description || "Payment failed. Please try again.",
-                            "error"
-                        );
-                    }
-                });
+                .then(handlePaymentSuccess)
+                .catch(handlePaymentError);
         }
     };
 
@@ -229,6 +235,7 @@ const PackageDetailsScreen = () => {
                 payment_method: "razorpay",
                 auto_renew: true
             };
+
             const response = await createPurchaseOrder(orderData);
 
             if (response.status === true) {
@@ -236,11 +243,7 @@ const PackageDetailsScreen = () => {
                 const razorpayOrderId = response.data.order_id || response.data.razorpay_order_id;
 
                 setPurchaseId(purchaseId);
-                await handleRazorpayPayment(
-                    razorpayOrderId,
-                    prices.totalPrice,
-                    purchaseId
-                );
+                await handleRazorpayPayment(razorpayOrderId, prices.totalPrice, purchaseId);
             } else {
                 showToast(response.message || "Failed to create order. Please try again.", "error");
                 setLoading(false);
@@ -254,44 +257,40 @@ const PackageDetailsScreen = () => {
 
     const getFeatures = () => {
         const features = [];
+        
         features.push({
             icon: "time-outline",
             title: `${packageData.variantDuration} Validity`,
             desc: `Access all benefits for ${packageData.variantDuration.toLowerCase()} from purchase.`
         });
+        const programFeatures = {
+            signature: {
+                icon: "flask-outline",
+                title: "Genetic Testing Included",
+                desc: "Comprehensive DNA analysis for personalized recommendations."
+            },
+            starter: {
+                icon: "restaurant-outline",
+                title: "Basic Diet Plan",
+                desc: "Personalized meal plans based on your goals."
+            },
+            subscription: {
+                icon: "refresh-outline",
+                title: "Monthly Renewal",
+                desc: "Auto-renewal with continuous support."
+            }
+        };
 
-        switch (packageData.programType) {
-            case 'signature':
-                features.push({
-                    icon: "flask-outline",
-                    title: "Genetic Testing Included",
-                    desc: "Comprehensive DNA analysis for personalized recommendations."
-                });
-                break;
-            case 'starter':
-                features.push({
-                    icon: "restaurant-outline",
-                    title: "Basic Diet Plan",
-                    desc: "Personalized meal plans based on your goals."
-                });
-                break;
-            case 'subscription':
-                features.push({
-                    icon: "refresh-outline",
-                    title: "Monthly Renewal",
-                    desc: "Auto-renewal with continuous support."
-                });
-                break;
-            default:
-                features.push({
-                    icon: "videocam-outline",
-                    title: "Nutritionist Consultations",
-                    desc: "1-on-1 video calls with expert nutritionists."
-                });
-        }
+        const defaultFeature = {
+            icon: "videocam-outline",
+            title: "Nutritionist Consultations",
+            desc: "1-on-1 video calls with expert nutritionists."
+        };
 
+        const programTypeFeature = programFeatures[packageData.programType] || defaultFeature;
+        features.push(programTypeFeature);
         if (packageData.programFeatures && packageData.programFeatures.length > 0) {
-            packageData.programFeatures.slice(0, 2).forEach((feature, index) => {
+            packageData.programFeatures.slice(0, 2).forEach((feature) => {
                 if (feature.name) {
                     features.push({
                         icon: "checkmark-circle-outline",
@@ -430,6 +429,7 @@ const PackageDetailsScreen = () => {
 
 export default PackageDetailsScreen;
 
+// Helper components remain the same...
 const IncludedItem = ({ icon, title, desc }) => (
     <View style={styles.includedRow}>
         <View style={styles.iconBox}>
@@ -458,6 +458,7 @@ const BreakRow = ({ label, value, bold, green }) => (
         </Text>
     </View>
 );
+
 
 const styles = StyleSheet.create({
     safeArea: {
