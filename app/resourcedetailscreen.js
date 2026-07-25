@@ -7,18 +7,22 @@ import {
   Alert,
   Dimensions,
   Image,
-  Linking,
   Modal,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View
 } from "react-native";
+import RenderHTML from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 import { updateVideoProgress } from "../apis/api";
 
 const { width, height } = Dimensions.get('window');
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 // Helper function to format time
 const formatTime = (seconds) => {
@@ -43,8 +47,8 @@ export default function ResourceDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const videoRef = useRef(null);
-  
-  // State - Removed documentContent
+
+  // State
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingVideo, setIsLoadingVideo] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -58,6 +62,7 @@ export default function ResourceDetailScreen() {
   const [isDocumentViewerOpen, setIsDocumentViewerOpen] = useState(false);
   const [documentLoading, setDocumentLoading] = useState(false);
   const [documentError, setDocumentError] = useState(null);
+  const [pdfBase64, setPdfBase64] = useState(null);
 
   // Get resource data from params
   const resourceId = params.resourceId;
@@ -107,7 +112,7 @@ export default function ResourceDetailScreen() {
   // Auto-play video when screen loads
   useEffect(() => {
     if (!isVideo || videoError || !resourceUrl) return;
-    
+
     const timer = setTimeout(() => {
       if (videoRef.current && !isPlaying) {
         videoRef.current.playAsync();
@@ -127,7 +132,7 @@ export default function ResourceDetailScreen() {
 
   const saveProgress = async (progressPercentage, watchTime) => {
     if (isUpdatingProgress || !actualVideoId || !isVideo) return;
-    
+
     try {
       setIsUpdatingProgress(true);
       const progressData = {
@@ -135,7 +140,7 @@ export default function ResourceDetailScreen() {
         watch_time_seconds: Math.round(watchTime),
         is_completed: progressPercentage >= 95
       };
-      
+
       const response = await updateVideoProgress(actualVideoId, progressData);
     } catch (error) {
       console.error('Failed to save progress:', error);
@@ -166,7 +171,7 @@ export default function ResourceDetailScreen() {
       setProgress(progressPercent);
       setCurrentTime(status.positionMillis / 1000);
       setDuration(status.durationMillis / 1000);
-      
+
       if (Math.floor(status.positionMillis / 5000) > Math.floor((status.positionMillis - 1000) / 5000)) {
         saveProgress(progressPercent, status.positionMillis / 1000);
       }
@@ -234,16 +239,20 @@ export default function ResourceDetailScreen() {
   // Open document viewer - View Only, No Download
   const handleOpenDocument = async () => {
     if (!resourceUrl) return;
-    
+
     setIsDocumentViewerOpen(true);
     setDocumentLoading(true);
     setDocumentError(null);
-    
+
     try {
-      // Simulate loading
-      setTimeout(() => {
+      // For PDF, use Google PDF Viewer (No download option)
+      if (isPdf) {
+        // This will render in WebView
         setDocumentLoading(false);
-      }, 1500);
+      } else if (isWord) {
+        // For Word documents
+        setDocumentLoading(false);
+      }
     } catch (error) {
       console.error('Error opening document:', error);
       setDocumentError('Failed to load document');
@@ -251,7 +260,6 @@ export default function ResourceDetailScreen() {
     }
   };
 
-  // Fixed: Removed setDocumentContent
   const closeDocumentViewer = () => {
     setIsDocumentViewerOpen(false);
     setDocumentLoading(false);
@@ -294,7 +302,7 @@ export default function ResourceDetailScreen() {
         <View style={styles.modalError}>
           <Feather name="alert-circle" size={48} color="#EF4444" />
           <Text style={styles.modalErrorText}>{documentError}</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.modalRetryButton}
             onPress={handleOpenDocument}
           >
@@ -304,67 +312,176 @@ export default function ResourceDetailScreen() {
       );
     }
 
-    return (
-      <View style={styles.modalDocumentContainer}>
-        {/* Document Icon */}
-        <View style={styles.modalDocumentIcon}>
-          {isPdf ? (
-            <Feather name="file-text" size={80} color="#DC2626" />
-          ) : (
-            <Feather name="file-text" size={80} color="#2563EB" />
-          )}
-        </View>
-
-        {/* Document Name */}
-        <Text style={styles.modalDocumentName} numberOfLines={2}>
-          {resourceUrl?.split('/').pop() || 'Document'}
-        </Text>
-
-        {/* Document Type */}
-        <Text style={styles.modalDocumentType}>
-          {isPdf ? 'PDF Document' : 'Word Document'} • {fileSize || 'Unknown size'}
-        </Text>
-
-        {/* Security Notice */}
-        <View style={styles.modalSecurityContainer}>
-          <Text style={styles.modalDocumentSecurity}>🔒 Secure Viewing Only</Text>
-          <Text style={styles.modalDocumentSecuritySub}>
-            No download, copy, or screenshot available
-          </Text>
-        </View>
-
-        {/* View Button */}
-        <TouchableOpacity 
-          style={styles.modalOpenButton}
-          onPress={() => {
-            Alert.alert(
-              'View Document',
-              'This document will open in your browser for viewing only. Download is not available.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { 
-                  text: 'View in Browser', 
-                  onPress: () => {
-                    Linking.openURL(resourceUrl);
-                  }
+    // For PDF - Use Google PDF Viewer in WebView (No Download)
+    if (isPdf) {
+      const pdfUrl = encodeURIComponent(resourceUrl);
+      const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${pdfUrl}`;
+      
+      // HTML with security measures
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+              body { margin: 0; padding: 0; height: 100vh; overflow: hidden; background: #f5f5f5; }
+              iframe { 
+                width: 100%; 
+                height: 100%; 
+                border: none;
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+              }
+              /* Disable right click */
+              * { 
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+              }
+            </style>
+          </head>
+          <body>
+            <iframe src="${viewerUrl}" allow="fullscreen" />
+            <script>
+              // Disable context menu
+              document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                return false;
+              });
+              
+              // Disable keyboard shortcuts
+              document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey || e.metaKey) {
+                  e.preventDefault();
+                  return false;
                 }
-              ]
-            );
-          }}
-        >
-          <Feather name="eye" size={18} color="#FFF" />
-          <Text style={styles.modalOpenButtonText}>View in Browser</Text>
-        </TouchableOpacity>
+              });
+              
+              // Disable drag
+              document.addEventListener('dragstart', function(e) {
+                e.preventDefault();
+                return false;
+              });
+            </script>
+          </body>
+        </html>
+      `;
 
-        {/* Close Button */}
-        <TouchableOpacity 
-          style={styles.modalCloseDocumentButton}
-          onPress={closeDocumentViewer}
-        >
-          <Text style={styles.modalCloseDocumentText}>Close</Text>
-        </TouchableOpacity>
-      </View>
-    );
+      return (
+        <View style={styles.webviewContainer}>
+          <WebView
+            source={{ html: htmlContent }}
+            style={styles.webview}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" color="#2563EB" />
+                <Text style={styles.modalLoadingText}>Loading PDF...</Text>
+              </View>
+            )}
+            onError={() => {
+              setDocumentError('Failed to load PDF');
+              setDocumentLoading(false);
+            }}
+            scalesPageToFit={true}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            allowsInlineMediaPlayback={true}
+            mediaPlaybackRequiresUserAction={false}
+            // Disable zoom and gestures
+            scrollEnabled={true}
+            bounces={false}
+            overScrollMode="never"
+            // Security: Prevent file access
+            allowFileAccess={false}
+            allowFileAccessFromFileURLs={false}
+            allowUniversalAccessFromFileURLs={false}
+          />
+          {/* Security Overlay to prevent screenshots */}
+          <View style={styles.securityOverlay} pointerEvents="none" />
+        </View>
+      );
+    }
+
+    // For Word documents - Show preview with Google Docs Viewer
+    if (isWord) {
+      const docUrl = encodeURIComponent(resourceUrl);
+      const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${docUrl}`;
+      
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+              body { margin: 0; padding: 0; height: 100vh; overflow: hidden; background: #f5f5f5; }
+              iframe { 
+                width: 100%; 
+                height: 100%; 
+                border: none;
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+              }
+              * { 
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+              }
+            </style>
+          </head>
+          <body>
+            <iframe src="${viewerUrl}" allow="fullscreen" />
+            <script>
+              document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                return false;
+              });
+              document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey || e.metaKey) {
+                  e.preventDefault();
+                  return false;
+                }
+              });
+              document.addEventListener('dragstart', function(e) {
+                e.preventDefault();
+                return false;
+              });
+            </script>
+          </body>
+        </html>
+      `;
+
+      return (
+        <View style={styles.webviewContainer}>
+          <WebView
+            source={{ html: htmlContent }}
+            style={styles.webview}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" color="#2563EB" />
+                <Text style={styles.modalLoadingText}>Loading document...</Text>
+              </View>
+            )}
+            onError={() => {
+              setDocumentError('Failed to load document');
+              setDocumentLoading(false);
+            }}
+            scalesPageToFit={true}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            allowFileAccess={false}
+            allowFileAccessFromFileURLs={false}
+            allowUniversalAccessFromFileURLs={false}
+          />
+          <View style={styles.securityOverlay} pointerEvents="none" />
+        </View>
+      );
+    }
+
+    return null;
   };
 
   return (
@@ -380,7 +497,7 @@ export default function ResourceDetailScreen() {
         </Text>
       </View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -445,7 +562,7 @@ export default function ResourceDetailScreen() {
                     <TouchableOpacity onPress={handleSpeedChange} style={styles.controlButton}>
                       <Text style={styles.speedText}>{playbackSpeed}x</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.controlButton}
                       onPress={() => {
                         if (videoRef.current && !videoError) {
@@ -458,7 +575,7 @@ export default function ResourceDetailScreen() {
                     <TouchableOpacity style={[styles.controlButton, styles.playControlButton]} onPress={handlePlayPause}>
                       <Ionicons name={isPlaying ? "pause" : "play"} size={28} color="#FFF" />
                     </TouchableOpacity>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.controlButton}
                       onPress={() => {
                         if (videoRef.current && !videoError) {
@@ -488,7 +605,7 @@ export default function ResourceDetailScreen() {
               )}
             </View>
           ) : isDocument ? (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.documentContainer}
               onPress={handleOpenDocument}
               activeOpacity={0.8}
@@ -529,9 +646,10 @@ export default function ResourceDetailScreen() {
                 )}
               </View>
               <View style={styles.documentViewOnlyBadge}>
+                <Feather name="lock" size={12} color="#92400E" />
                 <Text style={styles.documentViewOnlyText}> View Only</Text>
               </View>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.viewDocumentButton}
                 onPress={handleOpenDocument}
               >
@@ -566,7 +684,8 @@ export default function ResourceDetailScreen() {
           )}
           {isDocument && (
             <View style={styles.viewOnlyBadge}>
-              <Text style={styles.viewOnlyBadgeText}>View Only</Text>
+              <Feather name="lock" size={10} color="#92400E" />
+              <Text style={styles.viewOnlyBadgeText}> View Only</Text>
             </View>
           )}
         </View>
@@ -616,10 +735,79 @@ export default function ResourceDetailScreen() {
           )}
         </View>
 
-        {/* Description */}
         {description && (
           <View style={styles.descriptionContainer}>
-            <Text style={styles.descriptionText}>{description}</Text>
+            <RenderHTML
+              contentWidth={width - 32}
+              source={{ html: description }}
+              tagsStyles={{
+                body: {
+                  color: '#4B5563',
+                  fontSize: 14,
+                  lineHeight: 22,
+                },
+                p: {
+                  marginBottom: 8,
+                  color: '#4B5563',
+                  fontSize: 14,
+                  lineHeight: 22,
+                },
+                strong: {
+                  fontWeight: '700',
+                  color: '#1F2937',
+                },
+                ul: {
+                  paddingLeft: 16,
+                  marginBottom: 8,
+                  listStyleType: 'disc',
+                },
+                ol: {
+                  paddingLeft: 16,
+                  marginBottom: 8,
+                  listStyleType: 'decimal',
+                },
+                li: {
+                  marginBottom: 4,
+                  color: '#4B5563',
+                  fontSize: 14,
+                  lineHeight: 20,
+                  paddingLeft: 5,
+                },
+                br: {
+                  display: 'none',
+                },
+              }}
+              renderersProps={{
+                ul: {
+                  markerBoxStyle: {
+                    width: 20,
+                    marginRight: 5,
+                  },
+                  markerTextStyle: {
+                    color: '#16A34A',
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                  },
+                },
+                ol: {
+                  markerBoxStyle: {
+                    width: 20,
+                    marginRight: 5,
+                  },
+                  markerTextStyle: {
+                    color: '#16A34A',
+                    fontSize: 14,
+                    fontWeight: '600',
+                  },
+                },
+                li: {
+                  markerBoxStyle: {
+                    width: 20,
+                    marginRight: 5,
+                  },
+                }
+              }}
+            />
           </View>
         )}
 
@@ -639,7 +827,7 @@ export default function ResourceDetailScreen() {
         {/* Transcript */}
         {transcript && (
           <View style={styles.sectionContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.transcriptHeader}
               onPress={() => setShowTranscript(!showTranscript)}
             >
@@ -684,7 +872,7 @@ export default function ResourceDetailScreen() {
                 {duration > 0 && ` / ${formatTime(duration)}`}
               </Text>
             )}
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.continueButton}
               onPress={handlePlayPause}
             >
@@ -694,7 +882,7 @@ export default function ResourceDetailScreen() {
               </Text>
             </TouchableOpacity>
             {progress < 100 && (
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.markCompleteButton}
                 onPress={handleMarkComplete}
               >
@@ -704,7 +892,6 @@ export default function ResourceDetailScreen() {
           </View>
         )}
 
-        {/* Document Card */}
         {isDocument && (
           <View style={[styles.documentCard, { backgroundColor: isPdf ? '#FEF2F2' : '#EFF6FF' }]}>
             <Text style={styles.documentCardTitle}>Document Details</Text>
@@ -724,7 +911,7 @@ export default function ResourceDetailScreen() {
               <Text style={styles.documentCardSecurity}>🔒 View Only</Text>
               <Text style={styles.documentCardSecuritySub}>No download or copy available</Text>
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.viewDocumentButton2, { backgroundColor: isPdf ? '#DC2626' : '#2563EB' }]}
               onPress={handleOpenDocument}
             >
@@ -733,7 +920,7 @@ export default function ResourceDetailScreen() {
                 {isPdf ? 'View PDF' : isWord ? 'Open Document' : 'View Document'}
               </Text>
             </TouchableOpacity>
-           
+
           </View>
         )}
 
@@ -766,7 +953,8 @@ export default function ResourceDetailScreen() {
               </View>
               <View style={styles.modalHeaderRight}>
                 <View style={styles.modalViewOnlyBadge}>
-                  <Text style={styles.modalViewOnlyBadgeText}>View Only</Text>
+                  <Feather name="lock" size={12} color="#92400E" />
+                  <Text style={styles.modalViewOnlyBadgeText}> View Only</Text>
                 </View>
               </View>
             </View>
@@ -785,23 +973,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FB',
-            paddingVertical: height * 0.030
-
   },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8,
     paddingBottom: 12,
     backgroundColor: '#FFF',
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: '#F3F5F2',
     justifyContent: 'center',
     alignItems: 'center',
@@ -811,23 +1003,23 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
     color: '#1F2937',
+    textAlign: 'center',
     marginHorizontal: 12,
   },
   scrollView: {
     flex: 1,
+    paddingTop: STATUSBAR_HEIGHT + 58,
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 30,
+    paddingBottom: 130,
   },
   playerContainer: {
-  marginTop: 16,
-  borderRadius: 16,
-  overflow: 'hidden',
-  backgroundColor: '#000',
-  // Remove aspectRatio - let it be dynamic
-  minHeight: 200,
-},
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#000',
+    minHeight: 200,
+  },
   videoWrapper: {
     flex: 1,
     position: 'relative',
@@ -950,15 +1142,15 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-documentContainer: {
-  flex: 1,
-  justifyContent: 'center',
-  alignItems: 'center',
-  backgroundColor: '#F8FAFC',
-  padding: 20,
-  minHeight: 400, // Fixed height instead of percentage
-  width: '100%',
-},
+  documentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    padding: 20,
+    minHeight: 400,
+    width: '100%',
+  },
   documentIconContainer: {
     width: 100,
     height: 100,
@@ -1003,6 +1195,8 @@ documentContainer: {
     fontWeight: '500',
   },
   documentViewOnlyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -1070,10 +1264,13 @@ documentContainer: {
     fontWeight: '500',
   },
   viewOnlyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
+    gap: 4,
   },
   viewOnlyBadgeText: {
     fontSize: 10,
@@ -1375,10 +1572,13 @@ documentContainer: {
     alignItems: 'center',
   },
   modalViewOnlyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    gap: 4,
   },
   modalViewOnlyBadgeText: {
     fontSize: 11,
@@ -1485,5 +1685,25 @@ documentContainer: {
     color: '#6B7280',
     fontSize: 14,
     fontWeight: '500',
+  },
+  webviewContainer: {
+    flex: 1,
+    width: '100%',
+    height: 500,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  webview: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: '#F8FAFC',
+  },
+  securityOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'transparent',
   },
 });

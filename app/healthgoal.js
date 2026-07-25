@@ -2,21 +2,24 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { getProfileStepDetails, updateProfileStep } from "../apis/api";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const HealthGoals = () => {
     const router = useRouter();
@@ -157,14 +160,34 @@ const HealthGoals = () => {
 export default HealthGoals;
 
 const styles = StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: "#F7F7F7", paddingVertical: height * 0.03 },
-    container: { flex: 1, backgroundColor: "#F7F7F7" },
-    loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-    fixedHeader: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10, height: 82, paddingTop: 40, paddingHorizontal: HORIZONTAL_PADDING, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F7F7F7" },
-    backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#fff", justifyContent: "center", alignItems: "center" },
+    safeArea: { flex: 1, backgroundColor: "#F7F7F7"},
+container: { 
+    flex: 1, 
+    backgroundColor: "#F7F7F7",
+    position: 'relative', 
+},    loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+fixedHeader: { 
+    position: "absolute", 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
+    height: STATUSBAR_HEIGHT + 50, 
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingHorizontal: HORIZONTAL_PADDING, 
+    flexDirection: "row", 
+    alignItems: "center", 
+    justifyContent: "space-between", 
+    backgroundColor: "#F7F7F7",
+    borderBottomWidth: 1, 
+    borderBottomColor: '#F0F0F0', 
+},    backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#fff", justifyContent: "center", alignItems: "center" },
     headerTitle: { fontSize: 26, fontWeight: "700", color: "#111" },
-    scrollContent: { paddingTop: 95, paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 30 },
-    progressWrap: { backgroundColor: "#F1F1F1", borderRadius: 18, padding: 16, marginBottom: 18 },
+scrollContent: { 
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingHorizontal: HORIZONTAL_PADDING, 
+    paddingBottom: 30 
+},    progressWrap: { backgroundColor: "#F1F1F1", borderRadius: 18, padding: 16, marginBottom: 18 },
     progressRow: { flexDirection: "row", justifyContent: "space-between" },
     activeLine: { width: "18%", height: 4, borderRadius: 10, backgroundColor: "#59B96A" },
     stepText: { fontSize: 11, color: "#999", textAlign: "center", marginTop: 10 },

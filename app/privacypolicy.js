@@ -2,14 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Dimensions,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Dimensions,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from "react-native";
 import RenderHtml from 'react-native-render-html';
 import { getTermsConditions } from "../apis/api";
@@ -231,7 +231,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFF",
   },
-  /* Header - Updated */
   fixedHeader: {
     position: "absolute",
     top: 0,
@@ -245,7 +244,7 @@ const styles = StyleSheet.create({
     paddingTop: 40,
     height: 100,
     borderBottomColor: "#F0F0F0",
-    gap: 12, // Consistent gap between back button and title
+    gap: 12, 
   },
   backButton: {
     width: 40,
@@ -260,12 +259,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#111",
   },
-  // placeholder style removed
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 100,
-    paddingBottom: 20,
+    paddingBottom: 30,
   },
   loadingContainer: {
     flex: 1,

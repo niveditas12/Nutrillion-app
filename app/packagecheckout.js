@@ -61,7 +61,6 @@ const PackageCheckoutScreen = () => {
                     </TouchableOpacity>
                 </View>
 
-                {/* Bill Details */}
                 <Text style={styles.sectionLabel}>BILL DETAILS</Text>
                 <View style={styles.billCard}>
                     <BillRow label="Item Total" value="₹4,999" />
@@ -80,7 +79,6 @@ const PackageCheckoutScreen = () => {
                 </TouchableOpacity>
 
            
-                {/* Bottom Padding */}
                 <View style={{ height: height * 0.1 }} />
             </ScrollView>
         </SafeAreaView>
@@ -89,7 +87,6 @@ const PackageCheckoutScreen = () => {
 
 export default PackageCheckoutScreen;
 
-/* ---------- Helper ---------- */
 
 const BillRow = ({ label, value, bold, green }) => (
     <View style={styles.billRow}>
@@ -146,7 +143,7 @@ const styles = StyleSheet.create({
         flexGrow: 1,
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 20,
-        paddingBottom: 20,
+        paddingBottom: 30,
     },
     sectionLabel: {
         fontSize: 16,

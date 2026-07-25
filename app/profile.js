@@ -1,7 +1,7 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform, StatusBar } from "react-native";
 
 import {
   ActivityIndicator,
@@ -21,6 +21,10 @@ import { useToast } from "../components/contexts/ToastContext";
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
+  const STATUSBAR_HEIGHT = Platform.OS === 'ios'
+    ? 44
+    : StatusBar.currentHeight || 30;
+
 const ProfileScreen = () => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -29,7 +33,9 @@ const ProfileScreen = () => {
   const [imageError, setImageError] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  
+
+
+
   const fetchProfileData = async () => {
     try {
       setLoading(true);
@@ -161,10 +167,11 @@ const ProfileScreen = () => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
+          {/* ✅ Header bhi dikhao loading mein */}
           <View style={styles.fixedHeader}>
             <Text style={styles.myprofile}>My Profile</Text>
           </View>
-          <View style={styles.loadingContainer}>
+          <View style={[styles.loadingContainer, { paddingTop: 100 }]}>
             <ActivityIndicator size="large" color="#18B58A" />
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
@@ -244,7 +251,7 @@ const ProfileScreen = () => {
               title="Health Goals"
               onPress={() => router.push("/healthgoal")}
             />
-         
+
           </View>
 
           <Text style={styles.sectionTitle}>HEALTH & WELLNESS</Text>
@@ -260,7 +267,7 @@ const ProfileScreen = () => {
               title="My Reports"
               onPress={() => router.push("/testreport")}
             />
-              <ProfileItem
+            <ProfileItem
               icon={<Ionicons name="calendar-outline" size={22} color="#18B58A" />}
               title="Diet Plan"
               onPress={() => router.push("/dietplanscreen")}
@@ -350,12 +357,11 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FFF",
-    paddingVertical: height * 0.030
   },
   container: {
     flex: 1,
     backgroundColor: "#FFF",
-      paddingTop: 40, 
+    position: 'relative', 
   },
   fixedHeader: {
     position: "absolute",
@@ -367,20 +373,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
-    height: 80,
+    paddingTop: STATUSBAR_HEIGHT + 8,
+    height: STATUSBAR_HEIGHT + 48,
   },
+
   myprofile: {
     fontSize: 24,
     fontWeight: "700",
     color: "#111",
-    textAlign: "left",
+    textAlign: "center", width: '100%', 
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 100,
-    paddingBottom: 20,
+    paddingTop: STATUSBAR_HEIGHT + 56,
+    paddingBottom: 30,
   },
   loadingContainer: {
     flex: 1,

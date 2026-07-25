@@ -7,9 +7,11 @@ import {
   FlatList,
   Image,
   Modal,
+  Platform,
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -23,6 +25,11 @@ import WaterFloatingButton from "./waterfloatingbutton";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+
+
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' 
+  ? 44  
+  : StatusBar.currentHeight || 30;
 
 const HomeScreen = () => {
   const router = useRouter();
@@ -230,7 +237,6 @@ const HomeScreen = () => {
     return getGreeting();
   };
 
-  // Get active course (first course from API)
   const getActiveCourse = () => {
     if (dashboardData?.courses && dashboardData.courses.length > 0) {
       return dashboardData.courses[0];
@@ -238,27 +244,22 @@ const HomeScreen = () => {
     return null;
   };
 
-  // Get course stats
   const getCourseStats = () => {
     return dashboardData?.course_stats || null;
   };
 
-  // Get stats summary
   const getStatsSummary = () => {
     return dashboardData?.stats_summary || null;
   };
 
-  // Get today's goals
   const getTodayGoals = () => {
     return dashboardData?.today_goals?.goals || [];
   };
 
-  // Get day display
   const getDayDisplay = () => {
     return dashboardData?.today_goals?.day_display || null;
   };
 
-  // Get announcement
   const getAnnouncement = () => {
     if (dashboardData?.announcement && dashboardData.announcement.length > 0) {
       return dashboardData.announcement[0];
@@ -266,7 +267,6 @@ const HomeScreen = () => {
     return null;
   };
 
-  // Get appointments
   const getAppointments = () => {
     if (dashboardData?.appointments?.data && dashboardData.appointments.data.length > 0) {
       return dashboardData.appointments.data;
@@ -274,17 +274,14 @@ const HomeScreen = () => {
     return [];
   };
 
-  // Get instructor
   const getInstructor = () => {
     return dashboardData?.instructor || null;
   };
 
-  // Get diet plan
   const getDietPlan = () => {
     return dashboardData?.dietPlan_details || null;
   };
 
-  // Get course count
   const getCourseCount = () => {
     return dashboardData?.courseCount || 0;
   };
@@ -304,7 +301,6 @@ const HomeScreen = () => {
     router.push('/hydrationtrackerscreen');
   };
 
-  // Navigate to course module with course ID or slug
   const handleContinueLearning = (course) => {
     const courseId = course?.id || course?.course_id;
     const courseSlug = course?.course_slug || course?.slug;
@@ -332,14 +328,12 @@ const HomeScreen = () => {
     }
   };
 
-  // Only show sections if data exists
   const showGoals = todayGoals.length > 0;
   const showAnnouncement = announcement !== null;
   const showCourse = activeCourse !== null;
   const showAppointments = appointments.length > 0;
   const showDietPlan = dietPlan !== null;
 
-  // Notification Modal Component
   const NotificationModal = () => (
     <Modal
       visible={showNotificationModal && !isClosing}
@@ -431,7 +425,6 @@ const HomeScreen = () => {
     </Modal>
   );
 
-  // Diet Plan Component
   const DietPlanSection = () => {
     if (!dietPlan) return null;
     
@@ -479,7 +472,6 @@ const HomeScreen = () => {
     );
   };
 
-  // Goals Section
   const GoalsSection = () => {
     if (!showGoals) return null;
 
@@ -533,7 +525,6 @@ const HomeScreen = () => {
     );
   };
 
-  // Stats Card in Welcome
   const StatsRow = () => {
     const courses = courseCount || courseStats?.total_courses || 0;
     const progress = courseStats?.average_progress || statsSummary?.average_progress || 0;
@@ -559,7 +550,6 @@ const HomeScreen = () => {
     );
   };
 
-  // Course Section
   const CourseSection = () => {
     if (!showCourse) return null;
 
@@ -630,7 +620,6 @@ const HomeScreen = () => {
           <View style={styles.circleBottom} />
         </View>
 
-        {/* Continue Learning */}
         <Text style={styles.sectionTitle}>Continue Learning</Text>
         <View style={styles.learningCard}>
           <View style={styles.imageWrapper}>
@@ -698,7 +687,6 @@ const HomeScreen = () => {
     );
   };
 
-  // Appointments Section
   const AppointmentsSection = () => {
     if (!showAppointments) return null;
 
@@ -761,7 +749,6 @@ const HomeScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Fixed Header */}
         <View style={styles.fixedHeader}>
           <View style={styles.headerRow}>
             <View style={styles.logoContainer}>
@@ -772,7 +759,6 @@ const HomeScreen = () => {
             </View>
 
             <View style={styles.rightIcons}>
-              {/* Notification Bell */}
               <TouchableOpacity 
                 onPress={openNotificationModal}
                 style={styles.notificationButton}
@@ -799,7 +785,7 @@ const HomeScreen = () => {
         </View>
 
      <ScrollView
-  style={styles.scrollView}  // ✅ SIRF YEH ADD
+  style={styles.scrollView}  
   contentContainerStyle={styles.scrollContent}
   showsVerticalScrollIndicator={false}
           refreshControl={
@@ -811,7 +797,6 @@ const HomeScreen = () => {
             />
           }
         >
-          {/* Welcome Card */}
           <View style={styles.fullWidthWrapper}>
             <View style={styles.welcomeCard}>
               <Text style={styles.greeting}>{getGreetingMessage()},</Text>
@@ -824,7 +809,6 @@ const HomeScreen = () => {
             </View>
           </View>
 
-          {/* Announcement */}
           {showAnnouncement && (
             <View style={styles.announcementCard}>
               <View style={styles.announcementIcon}>
@@ -839,10 +823,8 @@ const HomeScreen = () => {
             </View>
           )}
 
-          {/* Goals */}
           <GoalsSection />
 
-          {/* Quick Actions */}
           <View style={styles.quickActionsContainer}>
             <Text style={styles.quickActionsHeading}>Quick Actions</Text>
 
@@ -893,24 +875,19 @@ const HomeScreen = () => {
             </View>
           </View>
 
-          {/* Course Section */}
           <CourseSection />
 
-          {/* Appointments Section */}
           <AppointmentsSection />
 
-          {/* Diet Plan */}
           <DietPlanSection />
 
         </ScrollView>
 
-        {/* Water Floating Button */}
         <WaterFloatingButton onPress={handleWaterFloatingPress} />
 
         <BottomNavigator />
       </View>
 
-      {/* Notification Modal */}
       <NotificationModal />
     </SafeAreaView>
   );
@@ -926,16 +903,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
+    position: 'relative', 
   },
  fixedHeader: {
-  backgroundColor: "#FFF",
-  paddingHorizontal: HORIZONTAL_PADDING,
-  paddingTop: 40,              // ✅ SAME RAKHO
-  paddingBottom: 12,
-  borderBottomWidth: 1,        // ✅ ADD
-  borderBottomColor: "#F0F0F0",
-  height: 90,
-},
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    backgroundColor: "#FFF",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingBottom: 12,
+    borderBottomColor: "#F0F0F0",
+    height: STATUSBAR_HEIGHT + 50, 
+  },
  scrollView: {
   flex: 1,
   backgroundColor: "#FFF",
@@ -986,11 +968,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#24b180",
   },
-  scrollContent: {
+ scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 10,
-    paddingBottom: 20,
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 30,
   },
   loadingContainer: {
     flex: 1,

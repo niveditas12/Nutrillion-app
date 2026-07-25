@@ -317,7 +317,6 @@ const CoursePlayerScreen = () => {
                             </TouchableOpacity>
                         </View>
 
-                        {/* Watermark */}
                         <View style={styles.watermark}>
                             <Text style={styles.watermarkText}>Protected Content</Text>
                         </View>

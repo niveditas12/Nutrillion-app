@@ -12,6 +12,7 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -21,6 +22,7 @@ import {
 } from "react-native";
 import { getUserProfile, updateUserProfile } from "../apis/api";
 import { useToast } from "../components/contexts/ToastContext";
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const { width, height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
@@ -117,7 +119,6 @@ const EditProfileScreen = () => {
             if (response && response.status === true) {
                 const data = response.data;
 
-                // Check if user has any data (existing user)
                 const hasData = data.user?.name || data.gender || data.height || data.weight;
                 setIsExistingUser(!!hasData);
 
@@ -208,7 +209,6 @@ const EditProfileScreen = () => {
                 age: age
             });
 
-            // Clear error for date of birth
             if (errors.dateOfBirth) {
                 setErrors(prev => ({ ...prev, dateOfBirth: null }));
             }
@@ -216,7 +216,6 @@ const EditProfileScreen = () => {
     };
 
     const isNewUserProfileComplete = () => {
-        // Check all required fields for new users
         return (
             userData.name.trim() !== "" &&
             userData.email.trim() !== "" &&
@@ -244,7 +243,6 @@ const EditProfileScreen = () => {
     const validateForm = () => {
         const newErrors = {};
 
-        // Required fields for all users
         if (!userData.name.trim()) {
             newErrors.name = "Full name is required";
         }
@@ -255,7 +253,6 @@ const EditProfileScreen = () => {
             newErrors.email = "Email is invalid";
         }
 
-        // For new users, validate all fields
         if (!isExistingUser) {
             if (!userData.gender) {
                 newErrors.gender = "Gender is required";
@@ -292,15 +289,11 @@ const EditProfileScreen = () => {
 
     const handleBackPress = () => {
         if (isExistingUser) {
-            // Existing users can always go back
             router.push("/profile");
         } else {
-            // New users: check if profile is complete
             if (isNewUserProfileComplete()) {
-                // If all fields are filled, allow going back
                 router.push("/profile");
             } else {
-                // If any required field is missing, show alert
                 Alert.alert(
                     "Complete Profile",
                     "Please complete your profile before going back",
@@ -311,7 +304,6 @@ const EditProfileScreen = () => {
     };
 
     const handleUpdate = async () => {
-        // Validate form
         if (!validateForm()) {
             showToast("Please fill in all required fields", "error");
             return;
@@ -376,20 +368,19 @@ const EditProfileScreen = () => {
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 0.5, // Reduced quality for smaller size
-            base64: true, // This is required to get base64 data
+            quality: 0.5, 
+            base64: true, 
         });
 
         if (!result.canceled) {
             const asset = result.assets[0];
 
-            // Create data URL format
             const dataUrl = `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`;
 
             setProfileImage({
                 uri: asset.uri,
-                dataUrl: dataUrl, // Store the full data URL
-                base64: asset.base64 // Store raw base64 as well if needed
+                dataUrl: dataUrl,
+                base64: asset.base64 
             });
             setImageChanged(true);
         }
@@ -410,7 +401,6 @@ const EditProfileScreen = () => {
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity
                     onPress={handleBackPress}
@@ -519,7 +509,7 @@ const EditProfileScreen = () => {
                         <View style={[styles.halfInputContainer, styles.genderContainer]}>
                             <View style={styles.labelContainer}>
                                 <Text style={styles.inputLabel}>Age</Text>
-                                <Text style={styles.requiredStar}>*</Text>  {/* Add this line */}
+                                <Text style={styles.requiredStar}>*</Text>  
                             </View>
                             <TextInput
                                 style={[styles.input, styles.disabledInput]}
@@ -674,7 +664,6 @@ const EditProfileScreen = () => {
                     <View style={{ marginTop: 20 }}>
                         <View style={styles.labelContainer}>
                             <Text style={styles.inputLabel}>Allergies (Optional)</Text>
-                            {/* No asterisk for optional field */}
                         </View>
                         <TextInput
                             style={styles.input}
@@ -701,7 +690,6 @@ const EditProfileScreen = () => {
                 </TouchableOpacity>
             </ScrollView>
 
-            {/* Date Picker Modal */}
             {showDatePicker && (
                 <DateTimePicker
                     value={datePickerDate}
@@ -712,7 +700,6 @@ const EditProfileScreen = () => {
                 />
             )}
 
-            {/* Gender Modal */}
             <Modal
                 visible={showGenderModal}
                 transparent={true}
@@ -751,7 +738,6 @@ const EditProfileScreen = () => {
                 </TouchableWithoutFeedback>
             </Modal>
 
-            {/* Health Goals Modal */}
             <Modal
                 visible={showHealthGoalModal}
                 transparent={true}
@@ -811,13 +797,13 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: "#FFF",
-        paddingVertical: height * 0.030
     },
-    scrollContent: {
-        flexGrow: 1,
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingBottom: 20,
-    },
+scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 70, // ✅ ADD
+    paddingBottom: 30,
+},
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
@@ -828,31 +814,42 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: '#666',
     },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: Platform.OS === 'ios' ? 60 : 40,
-        paddingBottom: 15,
-        gap: 12,
-        backgroundColor: "#FFF",
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: "#f6fbf9",
-        alignItems: "center",
-        justifyContent: "center",
-    },
+header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between", 
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingBottom: 15,
+    backgroundColor: "#FFF",
+    borderBottomColor: '#F0F0F0',
+},
+  backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
+    backgroundColor: "#f6fbf9",
+    alignItems: "center",
+    justifyContent: "center",
+},
     disabledBackButton: {
         backgroundColor: "#f0f0f0",
     },
-    headerTitle: {
-        fontSize: 24,
-        fontWeight: "700",
-        color: "#111",
-    },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#111",
+    flex: 1,
+    textAlign: "center",
+},
+headerRight: {
+    width: 34, 
+},
     avatarSection: {
         alignItems: "center",
         marginBottom: 30,

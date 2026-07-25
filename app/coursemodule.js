@@ -6,8 +6,10 @@ import {
   Dimensions,
   Image,
   ImageBackground,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,6 +22,7 @@ import { getMyCourseBySlug } from '../apis/api';
 
 const { width,height } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 export default function CourseModulesScreen() {
   const router = useRouter();
@@ -211,7 +214,6 @@ export default function CourseModulesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Banner */}
         <ImageBackground
           source={{ uri: courseData.image_url }}
           style={styles.banner}
@@ -226,7 +228,6 @@ export default function CourseModulesScreen() {
           <Text style={styles.courseTitle}>{courseData.title}</Text>
         </ImageBackground>
 
-        {/* Progress Card */}
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
             <Text style={styles.progressTitle}>Course Progress</Text>
@@ -259,8 +260,6 @@ export default function CourseModulesScreen() {
             </View>
           </View>
         </View>
-
-        {/* Modules Section */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Modules</Text>
           <Text style={styles.smallText}>{totalModules} Modules</Text>
@@ -414,7 +413,6 @@ export default function CourseModulesScreen() {
           );
         })}
 
-        {/* Instructor Card */}
         {courseData.instructor && (
           <View style={styles.instructorCard}>
             <View style={styles.profileSection}>
@@ -438,12 +436,11 @@ export default function CourseModulesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+ container: {
     flex: 1,
     backgroundColor: '#F4F7F6',
-        paddingVertical: height * 0.030
-
-  },
+    position: 'relative', 
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -487,42 +484,47 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
-  header: {
+ header: {
+    position: 'absolute',
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
+},
   headerTitleContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+ backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
   headerTitle: {
     fontSize: 22,
     fontWeight: "700",
     color: "#20352C",
   },
-  headerRight: {
-    width: 38, // Give it fixed width to balance the back button
-  },
-  placeholderButton: {
-    width: 38,
-    height: 38,
-  },
+ headerRight: {
+    width: 34, 
+},
+ placeholderButton: {
+    width: 34,
+    height: 34, 
+},
   iconButton: {
     width: 38,
     height: 38,
@@ -532,9 +534,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginLeft: 8,
   },
-  scrollContent: {
-    paddingBottom: 20,
-  },
+scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 70, 
+    paddingBottom: 30,
+},
   banner: {
     height: 180,
     justifyContent: "space-between",

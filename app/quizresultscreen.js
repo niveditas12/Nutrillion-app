@@ -188,12 +188,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F6F7",
   },
 
-  // Header Styles - Consistent with other screens
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50, // Fixed consistent top spacing
+    paddingTop: 50, 
     paddingBottom: 12,
     backgroundColor: "#14834E",
   },
@@ -226,7 +225,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 20,
+    paddingBottom: 30,
   },
 
   resultHeader: {

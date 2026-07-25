@@ -6,6 +6,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -17,6 +18,7 @@ import { useToast } from "../components/contexts/ToastContext";
 
 const { width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const HelpSupport = () => {
     const router = useRouter();
@@ -68,7 +70,6 @@ const HelpSupport = () => {
             style={styles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            {/* Header - Centered */}
             <View style={styles.header}>
                 <TouchableOpacity
                     onPress={() => router.back()}
@@ -99,7 +100,7 @@ const HelpSupport = () => {
                         <Text style={styles.infoSub}>
                             Our support team is available{" "}
                             <Text style={styles.bold}>Mon–Sat</Text> from{" "}
-                            <Text style={styles.bold}>9 AM to 6 PM</Text>.
+                            <Text style={styles.bold}>10 AM to 7 PM</Text>.
                         </Text>
                     </View>
                 </View>
@@ -147,32 +148,45 @@ const HelpSupport = () => {
 export default HelpSupport;
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#FFF",
-    },
+   container: {
+    flex: 1,
+    backgroundColor: "#FFF",
+    position: 'relative',
+},
     scroll: {
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 20,
-        paddingBottom: 20,
-    },
-    /* Header - Centered */
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 20,
+},
     header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 40,
-        paddingBottom: 10,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: "#F3F4F6",
-        alignItems: "center",
-        justifyContent: "center",
-    },
+    position: 'absolute', 
+    top: 0, 
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingBottom: 10,
+    backgroundColor: "#FFF", 
+    borderBottomWidth: 1, 
+    borderBottomColor: '#F0F0F0', 
+},
+   backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
+    backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+},
     headerCenter: {
         flex: 1,
         alignItems: "center",
@@ -183,9 +197,9 @@ const styles = StyleSheet.create({
         fontSize: 24,
         color: "#111",
     },
-    headerRight: {
-        width: 40, // Same width as back button for balance
-    },
+   headerRight: {
+    width: 34, 
+},
 
     infoCard: {
         flexDirection: "row",
@@ -194,6 +208,8 @@ const styles = StyleSheet.create({
         borderRadius: 14,
         padding: 14,
         marginBottom: 24,
+                marginTop: 10,
+
     },
     dot: {
         width: 32,

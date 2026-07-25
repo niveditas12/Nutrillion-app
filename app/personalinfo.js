@@ -7,8 +7,10 @@ import {
     Alert,
     Dimensions,
     Image,
+    Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -19,6 +21,7 @@ import { getProfileStepDetails, updateProfileStep } from "../apis/api";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const PersonalInfoScreen = () => {
     const router = useRouter();
@@ -271,14 +274,29 @@ const PersonalInfoScreen = () => {
 export default PersonalInfoScreen;
 
 const styles = StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: "#F8F8F8", paddingVertical: height * 0.03 },
+    safeArea: { flex: 1, backgroundColor: "#F8F8F8" },
     container: { flex: 1, backgroundColor: "#F8F8F8" },
     loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-    fixedHeader: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10, height: 82, paddingTop: 40, paddingHorizontal: HORIZONTAL_PADDING, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F8F8F8" },
-    backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#fff", justifyContent: "center", alignItems: "center" },
+fixedHeader: {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  zIndex: 10,
+  height: STATUSBAR_HEIGHT + 50, 
+  paddingTop: STATUSBAR_HEIGHT + 8, 
+  paddingHorizontal: HORIZONTAL_PADDING,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  backgroundColor: "#F8F8F8",
+},    backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#fff", justifyContent: "center", alignItems: "center" },
     headerTitle: { fontSize: 26, fontWeight: "700", color: "#111" },
-    scrollContent: { paddingTop: 95, paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 30 },
-    progressWrap: { backgroundColor: "#F1F1F1", borderRadius: 18, padding: 16, marginBottom: 22 },
+scrollContent: {
+  paddingTop: STATUSBAR_HEIGHT + 58, 
+  paddingHorizontal: HORIZONTAL_PADDING,
+  paddingBottom: 30,
+},    progressWrap: { backgroundColor: "#F1F1F1", borderRadius: 18, padding: 16, marginBottom: 22 },
     progressBg: { height: 4, backgroundColor: "#DDD", borderRadius: 10, overflow: "hidden" },
     progressFill: { height: "100%", backgroundColor: "#58B86C", borderRadius: 10 },
     stepText: { marginTop: 10, fontSize: 11, color: "#999", textAlign: "center" },

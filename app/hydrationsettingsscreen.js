@@ -6,7 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   Dimensions,
-
+  Platform,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -20,6 +20,7 @@ import {
 import { getHydrationSettings, updateHydrationSettings } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
 const { height } = Dimensions.get("window");
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 export default function HydrationSettingsScreen() {
   const router = useRouter();
@@ -284,7 +285,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </LinearGradient>
 
-        {/* Smart Recommendation */}
         <View style={styles.recommendationCard}>
           <View style={styles.recommendationIcon}>
             <Ionicons name="sparkles-outline" size={22} color="#2E9B58" />
@@ -297,7 +297,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </View>
 
-        {/* Reminder Settings */}
         <Text style={styles.sectionTitle}>REMINDER SETTINGS</Text>
 
         <View style={styles.settingContainer}>
@@ -360,7 +359,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </View>
 
-        {/* Reminder Frequency */}
         <Text style={styles.sectionTitle}>REMINDER FREQUENCY</Text>
 
         <View style={styles.frequencyCard}>
@@ -409,7 +407,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </View>
 
-        {/* Active Reminder Hours */}
         <Text style={styles.sectionTitle}>ACTIVE REMINDER HOURS</Text>
 
         <View style={styles.timeCard}>
@@ -445,7 +442,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </View>
 
-        {/* Display Preferences */}
         <Text style={styles.sectionTitle}>DISPLAY PREFERENCES</Text>
 
         <View style={styles.preferenceCard}>
@@ -502,7 +498,6 @@ export default function HydrationSettingsScreen() {
           </View>
         </View>
 
-        {/* Information Card */}
         <View style={styles.infoCard}>
           <View style={styles.infoIcon}>
             <Ionicons name="information-circle-outline" size={18} color="#D38A00" />
@@ -520,12 +515,11 @@ export default function HydrationSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+ container: {
     flex: 1,
     backgroundColor: "#F5F8FA",
-            paddingVertical: height * 0.030
-
-  },
+    position: 'relative',
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -567,54 +561,64 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
-  header: {
+header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between", 
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8,
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+},
+ backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
-  headerTitle: {
+},
+ headerTitle: {
     fontSize: 20,
     fontWeight: "700",
     color: "#20352C",
     flex: 1,
-    marginLeft: 12,
-  },
-  saveButton: {
+    textAlign: "center", 
+    marginLeft: 0, 
+},
+ saveButton: {
     backgroundColor: "#2E9B58",
     borderRadius: 25,
     paddingHorizontal: 18,
     paddingVertical: 8,
-  },
+    minHeight: 34,
+    justifyContent: "center",
+    alignItems: "center",
+},
   saveText: {
     color: "#fff",
     fontWeight: "700",
     fontSize: 15,
   },
   scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 58,
+    paddingBottom: 30,
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 20,
-  },
+},
   sectionTitle: {
     fontSize: 11,
     color: "#9AA5AE",
     fontWeight: "700",
     letterSpacing: 1,
     marginBottom: 8,
-    marginTop: 14,
+    marginTop: 16, 
   },
   goalCard: {
     borderRadius: 20,

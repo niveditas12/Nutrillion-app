@@ -9,6 +9,7 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -22,6 +23,7 @@ import { useToast } from "../components/contexts/ToastContext";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const BookAppointmentScreen = () => {
     const router = useRouter();
@@ -405,18 +407,20 @@ const BookAppointmentScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Fixed Header */}
+       
                 <View style={styles.fixedHeader}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                         <Ionicons name="arrow-back" size={24} color="#111" />
                     </TouchableOpacity>
 
-                    <View style={styles.headerTextWrapper}>
+                    <View style={styles.headerCenter}>
                         <Text style={styles.headerTitle}>Book Appointment</Text>
                         <Text style={styles.headerSubTitle}>
                             Online Consultation • 100% Secure
                         </Text>
                     </View>
+
+                    <View style={styles.headerRight} />
                 </View>
 
                 <ScrollView
@@ -696,62 +700,72 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: "#FFF",
-        paddingVertical: height * 0.045
     },
     container: {
         flex: 1,
         backgroundColor: "#FFF",
-    },
-    fixedHeader: {
+        position: 'relative',
+    }, fixedHeader: {
         position: "absolute",
         top: 0,
         left: 0,
         right: 0,
         zIndex: 10,
         backgroundColor: "#FFF",
-        paddingTop: 40,
-
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: Platform.OS === 'ios' ? 50 : 30,
+        paddingTop: STATUSBAR_HEIGHT + 8,
         paddingBottom: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F0F0F0',
     },
-    scrollContent: {
-        flexGrow: 1,
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 90,
-        paddingBottom: 20,
+    headerCenter: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
     },
+    headerRight: {
+        width: 34,
+    },
+
+   scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 70, 
+},
     headerTextWrapper: {
         marginLeft: 10,
     },
     backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: 34,
+        height: 34,
+        borderRadius: 17,
         backgroundColor: "#f6fbf9",
         alignItems: "center",
         justifyContent: "center",
     },
     headerTitle: {
-        fontSize: 22,
+        fontSize: 26,
         fontWeight: "700",
-        color: "#111",
-        textAlign: "left",
+        color: "#222",
+        textAlign: "center",
     },
+
     headerSubTitle: {
         fontSize: 12,
         color: "#0f9d58",
         fontWeight: "600",
         marginTop: 2,
-        textAlign: "left",
+        textAlign: "center",
     },
     subtitle: {
         fontSize: 14,
         color: "#6B7280",
         lineHeight: 20,
         marginBottom: 20,
+        marginTop:20
     },
     noticeBox: {
         flexDirection: "row",

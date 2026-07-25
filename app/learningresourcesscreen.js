@@ -5,9 +5,11 @@ import {
   Dimensions,
   Image,
   Modal,
+  Platform,
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -20,6 +22,7 @@ import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { getMyResources } from "../apis/api";
 
 const { width, height } = Dimensions.get('window');
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 // ============================================
 // FILTER MODAL COMPONENT
@@ -563,7 +566,6 @@ export default function LearningResourcesScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Fixed Header - Only position:absolute removed */}
         <View style={styles.fixedHeader}>
           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
             <Ionicons name="chevron-back" size={24} color="#1F3C32" />
@@ -581,7 +583,6 @@ export default function LearningResourcesScreen() {
           </View>
         </View>
 
-        {/* ScrollView - Only style added */}
         <ScrollView 
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
@@ -697,38 +698,42 @@ export default function LearningResourcesScreen() {
 }
 
 const styles = StyleSheet.create({
-  // ✅ Change 1: Removed paddingVertical only
   safeArea: {
     flex: 1,
     backgroundColor: "#F5F6F8",
   },
-  container: {
+container: {
     flex: 1,
     backgroundColor: "#F5F6F8",
-  },
+    position: 'relative', 
+},
   
-  // ✅ Change 2: Removed position:absolute, added borderBottom
   fixedHeader: {
+    position: 'absolute', 
+    top: 0,
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
     backgroundColor: "#FFF",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
-    paddingTop: 40,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
     paddingBottom: 12,
-    height: 80,
+    height: STATUSBAR_HEIGHT + 50,
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
+},
   
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
   headerTitle: {
     fontSize: 18,
     fontWeight: "700",
@@ -739,29 +744,26 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: "row",
   },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+ iconButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 8,
-  },
+},
   
-  // ✅ Change 3: Added scrollView style
   scrollView: {
     flex: 1,
     backgroundColor: "#F5F6F8",
   },
-  
-  // ✅ Change 4: Changed paddingTop from 100 to 70 (height - 10)
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 16,
-    paddingTop: 70,
-    paddingBottom: 20,
-  },
+    paddingTop: STATUSBAR_HEIGHT + 60, 
+    paddingBottom: 30,
+},
   
   loadingContainer: {
     flex: 1,
@@ -1048,7 +1050,6 @@ const styles = StyleSheet.create({
   bottomSpacer: {
     height: 20,
   },
-  // Filter Modal Styles
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,.35)",

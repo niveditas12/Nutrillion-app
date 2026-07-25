@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
+  Platform,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -16,6 +17,7 @@ import {
 import { getHydrationHistory } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
 const { height } = Dimensions.get("window");
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 export default function WaterHistoryScreen() {
   const router = useRouter();
@@ -23,7 +25,6 @@ export default function WaterHistoryScreen() {
   const [error, setError] = useState(null);
   const [historyData, setHistoryData] = useState(null);
 
-  // State for UI
   const [currentMonth, setCurrentMonth] = useState("");
   const [currentMonthIndex, setCurrentMonthIndex] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
@@ -64,18 +65,15 @@ export default function WaterHistoryScreen() {
         const data = response.data;
         setHistoryData(data);
 
-        // Set current month
         const now = new Date();
         const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         setCurrentMonth(monthName);
         setCurrentMonthIndex(now.getMonth());
         setCurrentYear(now.getFullYear());
 
-        // Process daily breakdown
         if (data.daily_breakdown && data.daily_breakdown.length > 0) {
           const dailyData = data.daily_breakdown;
           
-          // Calculate stats
           let goalsMet = 0;
           let partial = 0;
           let belowGoal = 0;
@@ -137,14 +135,11 @@ export default function WaterHistoryScreen() {
           const streak = calculateStreak(dailyData);
           setStreakStats(streak);
 
-          // Build calendar AFTER data is loaded
           buildCalendar(now.getMonth(), now.getFullYear(), dailyData);
         } else {
-          // If no data, build empty calendar
           buildCalendar(new Date().getMonth(), new Date().getFullYear(), []);
         }
 
-        // Set recent logs
         if (data.logs && data.logs.length > 0) {
           const logs = data.logs.slice(0, 5).map(log => ({
             id: log.id,
@@ -211,12 +206,10 @@ export default function WaterHistoryScreen() {
     const calendar = [];
     let week = [];
 
-    // Empty cells for days before first day
     for (let i = 0; i < firstDayOfMonth; i++) {
       week.push("");
     }
 
-    // Fill calendar with days
     for (let day = 1; day <= daysInMonth; day++) {
       week.push(day.toString());
 
@@ -226,7 +219,6 @@ export default function WaterHistoryScreen() {
       }
     }
 
-    // Fill remaining cells
     if (week.length > 0) {
       while (week.length < 7) {
         week.push("");
@@ -237,7 +229,6 @@ export default function WaterHistoryScreen() {
     setCalendarDays(calendar);
   };
 
-  // Handle Previous Month
   const handlePrevMonth = () => {
     let newMonth = currentMonthIndex - 1;
     let newYear = currentYear;
@@ -253,12 +244,10 @@ export default function WaterHistoryScreen() {
     const monthName = new Date(newYear, newMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     setCurrentMonth(monthName);
     
-    // Rebuild calendar for new month
     buildCalendar(newMonth, newYear, historyData?.daily_breakdown || []);
     updateMonthData(newMonth, newYear, historyData?.daily_breakdown || []);
   };
 
-  // Handle Next Month
   const handleNextMonth = () => {
     let newMonth = currentMonthIndex + 1;
     let newYear = currentYear;
@@ -274,12 +263,10 @@ export default function WaterHistoryScreen() {
     const monthName = new Date(newYear, newMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     setCurrentMonth(monthName);
     
-    // Rebuild calendar for new month
     buildCalendar(newMonth, newYear, historyData?.daily_breakdown || []);
     updateMonthData(newMonth, newYear, historyData?.daily_breakdown || []);
   };
 
-  // Update month data based on selected month
   const updateMonthData = (month, year, dailyData) => {
     if (!dailyData || dailyData.length === 0) {
       setOverviewData({
@@ -299,7 +286,6 @@ export default function WaterHistoryScreen() {
       return;
     }
 
-    // Filter data for selected month
     const monthData = dailyData.filter(day => {
       const date = new Date(day.date);
       return date.getFullYear() === year && date.getMonth() === month;
@@ -323,7 +309,6 @@ export default function WaterHistoryScreen() {
       return;
     }
 
-    // Calculate stats for selected month
     let goalsMet = 0;
     let partial = 0;
     let belowGoal = 0;
@@ -388,12 +373,10 @@ export default function WaterHistoryScreen() {
     
     const dayNumber = parseInt(day);
     
-    // Check if this is a future date
     const dateObj = new Date(currentYear, currentMonthIndex, dayNumber);
     const today = new Date();
     if (dateObj > today) return "empty";
 
-    // Check if we have data for this day
     if (!historyData?.daily_breakdown) return "empty";
 
     const dayData = historyData.daily_breakdown.find(d => {
@@ -463,7 +446,6 @@ export default function WaterHistoryScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F8FA" />
       
-      {/* Fixed Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Ionicons name="chevron-back" size={22} color="#1F3C32" />
@@ -478,7 +460,6 @@ export default function WaterHistoryScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Monthly Overview Card */}
         <LinearGradient
           colors={["#0D7892", "#23A5B8"]}
           start={{ x: 0, y: 0 }}
@@ -528,7 +509,6 @@ export default function WaterHistoryScreen() {
           </View>
         </LinearGradient>
 
-        {/* Calendar Section */}
         <View style={styles.calendarCard}>
           <View style={styles.monthRow}>
             <TouchableOpacity style={styles.circleBtn} onPress={handlePrevMonth}>
@@ -598,7 +578,6 @@ export default function WaterHistoryScreen() {
           </View>
         </View>
 
-        {/* Stats Cards Section */}
         <View style={styles.statsContainer}>
           <View style={styles.statsCard}>
             <View style={[styles.statsIconBox, { backgroundColor: "#FFF3EB" }]}>
@@ -625,7 +604,6 @@ export default function WaterHistoryScreen() {
           </View>
         </View>
 
-        {/* Daily Intake Chart Section */}
         <View style={styles.chartCard}>
           <Text style={styles.sectionTitle}>DAILY INTAKE</Text>
 
@@ -668,7 +646,6 @@ export default function WaterHistoryScreen() {
           </View>
         </View>
 
-        {/* Recent History Section */}
         <Text style={styles.historyTitle}>RECENT LOGS</Text>
 
         {recentLogs.length > 0 ? (
@@ -702,12 +679,11 @@ export default function WaterHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+ container: {
     flex: 1,
     backgroundColor: "#F5F8FA",
-            paddingVertical: height * 0.030
-
-  },
+    position: 'relative', 
+},
 
   loadingContainer: {
     flex: 1,
@@ -784,55 +760,60 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 20,
   },
-
-  header: {
+header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between", 
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8,
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
+},
 
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
 
   headerTitle: {
     fontSize: 20,
     fontWeight: "700",
     color: "#20352C",
     flex: 1,
-    marginLeft: 12,
-  },
-
-  headerRight: {
+    textAlign: "center", 
+    marginLeft: 0, 
+},
+headerRight: {
     flexDirection: "row",
-  },
-
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34, 
+},
+ iconButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
 
-  scrollContent: {
-    paddingBottom: 20,
+ scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 30,
     paddingHorizontal: 16,
-    paddingTop: 12,
-  },
+},
 
-  overviewCard: {
+overviewCard: {
     borderRadius: 22,
     padding: 18,
     marginBottom: 18,
@@ -841,7 +822,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
-  },
+    marginTop: 16, 
+},
 
   overviewMonth: {
     color: "#D7F5FF",

@@ -6,8 +6,10 @@ import {
   ActivityIndicator,
   Alert,
   Dimensions,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Switch,
   Text,
@@ -18,17 +20,16 @@ import {
 import { addHydrationLog, getHydrationDashboard } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
 const { height } = Dimensions.get("window");
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 export default function HydrationTrackerScreen() {
   const router = useRouter();
 
-  // State for API data
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [isAddingWater, setIsAddingWater] = useState(false);
 
-  // State from API data
   const [todaySummary, setTodaySummary] = useState({
     total_ml: 0,
     goal_ml: 2000,
@@ -60,7 +61,6 @@ export default function HydrationTrackerScreen() {
   const [userName, setUserName] = useState("User");
   const [todayDate, setTodayDate] = useState("");
 
-  // Fetch hydration dashboard data
   useEffect(() => {
     fetchHydrationData();
   }, []);
@@ -76,13 +76,11 @@ export default function HydrationTrackerScreen() {
         const data = response.data;
         setDashboardData(data);
 
-        // Map header data
         if (data.header) {
           setTodayDate(data.header.today || "Tuesday, 14 July");
           setUserName(data.header.user?.name || "User");
         }
 
-        // Map today summary
         if (data.today_summary) {
           setTodaySummary({
             total_ml: data.today_summary.total_ml || 0,
@@ -94,27 +92,22 @@ export default function HydrationTrackerScreen() {
           });
         }
 
-        // Map quick add options
         if (data.quick_add_options && data.quick_add_options.length > 0) {
           setQuickAddOptions(data.quick_add_options);
         }
 
-        // Map glass options
         if (data.glass_options && data.glass_options.length > 0) {
           setGlassOptions(data.glass_options);
         }
 
-        // Map today logs
         if (data.today_logs && data.today_logs.length > 0) {
           setTodayLogs(data.today_logs);
         }
 
-        // Map weekly summary
         if (data.weekly_summary && data.weekly_summary.days) {
           setWeeklyDays(data.weekly_summary.days);
         }
 
-        // Map user settings
         if (data.user_settings) {
           setUserSettings({
             daily_goal: data.user_settings.daily_goal || 2000,
@@ -122,7 +115,6 @@ export default function HydrationTrackerScreen() {
           });
         }
 
-        // Map stats
         if (data.stats) {
           setStats({
             today_total: data.stats.today_total || 0,
@@ -133,7 +125,6 @@ export default function HydrationTrackerScreen() {
           });
         }
 
-        // Map reminder settings
         if (data.reminder_settings) {
           setReminderEnabled(data.reminder_settings.is_enabled !== undefined ? data.reminder_settings.is_enabled : true);
           const frequencies = data.reminder_settings.frequencies || [];
@@ -171,7 +162,6 @@ export default function HydrationTrackerScreen() {
     router.push('/hydrationhistoryscreen');
   };
 
-  // Add water API call
   const handleAddWater = async () => {
     const amount = parseInt(selectedAmount) || 250;
 
@@ -185,7 +175,6 @@ export default function HydrationTrackerScreen() {
       const response = await addHydrationLog(amount, selectedSource);
 
       if (response && response.success === true) {
-        // Update local state immediately (optimistic update)
         setTodaySummary(prev => ({
           ...prev,
           total_ml: prev.total_ml + amount,
@@ -279,7 +268,6 @@ export default function HydrationTrackerScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Fixed Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Ionicons name="chevron-back" size={22} color="#1F3C32" />
@@ -305,22 +293,20 @@ export default function HydrationTrackerScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Water Intake Card with Date Row Inside */}
         <LinearGradient
           colors={["#0D7892", "#23A5B8"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.card}
         >
-          {/* Date Row - Inside the card */}
           <View style={styles.dateRow}>
             <View style={styles.dateRowContainer}>
               <Text style={styles.todayText}>TODAY</Text>
               <Text style={styles.dateText}>{todayDate}</Text>
             </View>
-            <TouchableOpacity style={styles.goalBtn} onPress={handleEditGoal}>
+            {/* <TouchableOpacity style={styles.goalBtn} onPress={handleEditGoal}>
               <Text style={styles.goalText}>Edit Goal</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           <Text style={styles.cardTitle}>Today's Water Intake</Text>
@@ -347,7 +333,6 @@ export default function HydrationTrackerScreen() {
             </View>
 
             <View style={styles.stats}>
-              {/* Consumed - Glassmorphism */}
               <View style={styles.glassStatRow}>
                 <View style={styles.iconBox}>
                   <Ionicons name="water-outline" size={20} color="#fff" />
@@ -360,7 +345,6 @@ export default function HydrationTrackerScreen() {
 
               <View style={styles.divider} />
 
-              {/* Goal - Glassmorphism */}
               <View style={styles.glassStatRow}>
                 <View style={styles.iconBox}>
                   <Ionicons name="flag-outline" size={20} color="#fff" />
@@ -373,7 +357,6 @@ export default function HydrationTrackerScreen() {
 
               <View style={styles.divider} />
 
-              {/* Remaining - Glassmorphism */}
               <View style={styles.glassStatRow}>
                 <View style={styles.iconBox}>
                   <Feather name="droplet" size={20} color="#fff" />
@@ -394,7 +377,6 @@ export default function HydrationTrackerScreen() {
           </View>
         </LinearGradient>
 
-        {/* TODAY'S GLASSES - With Shadow Container */}
         <View style={styles.glassSectionWrapper}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>TODAY'S GLASSES</Text>
@@ -437,7 +419,6 @@ export default function HydrationTrackerScreen() {
           </ScrollView>
         </View>
 
-        {/* QUICK ADD WATER - Separate Container */}
         <View style={styles.quickAddSectionWrapper}>
           <Text style={styles.sectionTitle}>QUICK ADD WATER</Text>
 
@@ -467,7 +448,6 @@ export default function HydrationTrackerScreen() {
             ))}
           </View>
 
-          {/* Input */}
           <View style={styles.inputBox}>
             <Ionicons name="water" size={18} color="#777" />
             <TextInput
@@ -481,7 +461,6 @@ export default function HydrationTrackerScreen() {
             <Text style={styles.ml}>ml</Text>
           </View>
 
-          {/* Button */}
           <TouchableOpacity
             style={[
               styles.waterAddButton,
@@ -521,7 +500,6 @@ export default function HydrationTrackerScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* DAY STREAK - Separate Container with Shadow */}
         <View style={styles.statsSectionWrapper}>
           <View style={styles.statsContainer}>
             <View style={styles.statCard}>
@@ -550,7 +528,6 @@ export default function HydrationTrackerScreen() {
           </View>
         </View>
 
-        {/* WEEKLY CHART - Graph Section */}
         <View style={styles.chartSectionWrapper}>
           <View style={styles.chartHeader}>
             <Text style={styles.sectionTitle}>THIS WEEK</Text>
@@ -582,7 +559,6 @@ export default function HydrationTrackerScreen() {
             })}
           </View>
 
-          {/* Legend */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: "#47C58D" }]} />
@@ -601,7 +577,6 @@ export default function HydrationTrackerScreen() {
           </View>
         </View>
 
-        {/* TODAY'S LOG - From API */}
         <View style={styles.logSection}>
           <View style={styles.logHeader}>
             <Text style={styles.logTitle}>TODAY'S LOG</Text>
@@ -640,7 +615,6 @@ export default function HydrationTrackerScreen() {
           )}
         </View>
 
-        {/* HYDRATION REMINDER */}
         <View style={styles.reminderContainer}>
           <View style={styles.reminderHeader}>
             <Text style={styles.reminderTitle}>Hydration Reminders</Text>
@@ -685,12 +659,11 @@ export default function HydrationTrackerScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+container: {
     flex: 1,
     backgroundColor: "#F5F8FA",
-        paddingVertical: height * 0.030
-
-  },
+    position: 'relative', 
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -748,24 +721,29 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
     marginTop: 4,
   },
-  header: {
+header: {
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+},
+backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
   headerTitle: {
     fontSize: 20,
     fontWeight: "700",
@@ -777,19 +755,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-  },
+},
 
   scrollContent: {
-    paddingBottom: 20,
-  },
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 30,
+},
 
-  // Date Row - Inside Card
   dateRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -824,7 +802,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  card: {
+card: {
     marginHorizontal: 16,
     borderRadius: 22,
     padding: 15,
@@ -833,8 +811,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
-    marginTop: 16,
-  },
+    marginTop: 16, 
+},
   cardTitle: {
     color: "#fff",
     fontWeight: "700",
@@ -956,7 +934,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
-  // Section Title
   sectionTitle: {
     fontSize: 13,
     fontWeight: "700",
@@ -965,7 +942,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
-  // TODAY'S GLASSES - Shadow Container
   glassSectionWrapper: {
     backgroundColor: "#fff",
     marginHorizontal: 16,
@@ -1033,7 +1009,6 @@ const styles = StyleSheet.create({
     color: "#999",
   },
 
-  // QUICK ADD WATER - Separate Container
   quickAddSectionWrapper: {
     backgroundColor: "#fff",
     marginHorizontal: 16,

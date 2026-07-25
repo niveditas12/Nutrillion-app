@@ -24,7 +24,6 @@ const CheckoutScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Fixed Header */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
@@ -35,13 +34,10 @@ const CheckoutScreen = () => {
         <Text style={styles.headerTitle}>Checkout</Text>
         <View style={styles.headerRightPlaceholder} />
       </View>
-
-      {/* Scrollable Content - Everything except header */}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Appointment Summary */}
         <Text style={styles.sectionTitle}>Appointment Summary</Text>
         <View style={styles.card}>
           <View style={styles.doctorRow}>
@@ -70,7 +66,6 @@ const CheckoutScreen = () => {
           </View>
         </View>
 
-        {/* Payment Details */}
         <Text style={styles.sectionTitle}>Payment Details</Text>
         <View style={[styles.card, styles.feeCard]}>
           <Row label="Consultation Fee" value="₹500.00" />
@@ -80,7 +75,6 @@ const CheckoutScreen = () => {
           <Row label="Total Payable" value="₹649.00" bold green />
         </View>
 
-        {/* Payment Method */}
         <Text style={styles.sectionTitle}>Payment Method</Text>
 
         <PaymentOption
@@ -108,7 +102,6 @@ const CheckoutScreen = () => {
           subLabel="Pay after appointment"
         />
 
-        {/* Terms & Conditions */}
         <View style={styles.termsContainer}>
           <Ionicons name="information-circle-outline" size={16} color="#0f9d58" />
           <Text style={styles.termsText}>
@@ -117,7 +110,6 @@ const CheckoutScreen = () => {
           </Text>
         </View>
 
-        {/* Pay Button - Inside ScrollView */}
         <TouchableOpacity
           style={styles.payButton}
           onPress={handlePayment}
@@ -131,8 +123,6 @@ const CheckoutScreen = () => {
           Payment is secure and encrypted. You will receive a confirmation
           email and SMS once the payment is completed.
         </Text>
-
-        {/* Bottom Padding */}
         <View style={{ height: height * 0.1 }} />
       </ScrollView>
     </SafeAreaView>
@@ -140,8 +130,6 @@ const CheckoutScreen = () => {
 };
 
 export default CheckoutScreen;
-
-/* ---------- Small Components ---------- */
 
 const Row = ({ label, value, bold, green }) => (
   <View style={styles.row}>
@@ -221,7 +209,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 20,
-    paddingBottom: 20,
+    paddingBottom: 30,
   },
   sectionTitle: {
     fontSize: 16,

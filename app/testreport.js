@@ -10,6 +10,7 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,6 +21,7 @@ import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const TestsReportsScreen = () => {
   const router = useRouter();
@@ -275,13 +277,13 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FFF",
-    paddingVertical: height * 0.030
   },
-  container: {
+ container: {
     flex: 1,
     backgroundColor: "#FFF",
-  },
-  fixedHeader: {
+    position: 'relative', 
+},
+fixedHeader: {
     position: "absolute",
     top: 0,
     left: 0,
@@ -292,31 +294,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
-    height: 80,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#111",
-  },
-  scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    height: STATUSBAR_HEIGHT + 50, 
+    borderBottomWidth: 1, 
+    borderBottomColor: '#F0F0F0', 
+},
+ headerTitle: {
+  fontSize: 26,
+  fontWeight: "700",
+  color: "#222",
+  textAlign: "center",
+  alignSelf: "center",
+  width: "100%",
+},
+ scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 100,
-    paddingBottom: 20,
-  },
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 30,
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 100,
   },
   errorContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 100,
   },
   errorText: {
     fontSize: 16,
@@ -340,7 +345,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 100,
   },
   emptyText: {
     fontSize: 16,

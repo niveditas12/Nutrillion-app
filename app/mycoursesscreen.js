@@ -5,8 +5,10 @@ import {
   ActivityIndicator,
   Dimensions,
   Image,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -16,9 +18,10 @@ import {
 import { getAllMyCourses } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
 
-const { width ,height} = Dimensions.get("window");
+const { width, height } = Dimensions.get("window");
 
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const tabs = ["All Courses", "In Progress", "Completed", "Not Started"];
 
@@ -28,7 +31,7 @@ const RecommendedCard = () => {
 
   return (
     <View style={styles.recommendedContainer}>
-   
+
     </View>
   );
 };
@@ -150,7 +153,7 @@ export default function MyCoursesScreen() {
   const handleContinueLearning = (course) => {
     router.push({
       pathname: "/coursemodule",
-      params: { 
+      params: {
         courseId: course.id,
         courseSlug: course.slug,
         courseTitle: course.title
@@ -204,7 +207,7 @@ export default function MyCoursesScreen() {
     }
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
-      filtered = filtered.filter(course => 
+      filtered = filtered.filter(course =>
         course.title.toLowerCase().includes(query) ||
         course.instructor.toLowerCase().includes(query) ||
         course.category.toLowerCase().includes(query)
@@ -218,7 +221,7 @@ export default function MyCoursesScreen() {
 
   const renderCourseCard = ({ item }) => {
     const getStatusText = (status) => {
-      switch(status) {
+      switch (status) {
         case 'completed': return 'Completed';
         case 'in-progress': return 'In Progress';
         default: return 'Not Started';
@@ -226,7 +229,7 @@ export default function MyCoursesScreen() {
     };
 
     const getStatusColor = (status) => {
-      switch(status) {
+      switch (status) {
         case 'completed': return '#10B981';
         case 'in-progress': return '#F59E0B';
         default: return '#9CA3AF';
@@ -236,11 +239,11 @@ export default function MyCoursesScreen() {
     return (
       <View style={styles.card}>
         <View style={styles.imageWrapper}>
-          <Image 
-            source={{ uri: item.image }} 
-            style={styles.image} 
+          <Image
+            source={{ uri: item.image }}
+            style={styles.image}
           />
-          
+
           {(item.courseStatus === "in-progress" || item.courseStatus === "completed") && (
             <View style={[styles.leftBadge, { backgroundColor: item.courseStatus === "in-progress" ? "#F59E0B" : "#10B981" }]}>
               <Text style={styles.badgeText}>
@@ -253,7 +256,7 @@ export default function MyCoursesScreen() {
               <Text style={styles.badgeText}>Bestseller</Text>
             </View>
           )}
-          
+
           {item.courseStatus === "in-progress" && (
             <TouchableOpacity style={styles.playButton}>
               <Ionicons name="play-outline" size={24} color="#1DBB93" />
@@ -295,8 +298,8 @@ export default function MyCoursesScreen() {
               onPress={() => handleContinueLearning(item)}
             >
               <Text style={styles.continueButtonText}>
-                {item.courseStatus === 'completed' ? 'Review' : 
-                 item.courseStatus === 'in-progress' ? 'Continue' : 'Start'}
+                {item.courseStatus === 'completed' ? 'Review' :
+                  item.courseStatus === 'in-progress' ? 'Continue' : 'Start'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -338,7 +341,7 @@ export default function MyCoursesScreen() {
           <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <Ionicons name="arrow-back" size={22} color="#1F2937" />
           </TouchableOpacity>
-          
+
           {isSearching ? (
             <View style={styles.searchContainer}>
               <TextInput
@@ -359,12 +362,12 @@ export default function MyCoursesScreen() {
           ) : (
             <Text style={styles.headerTitle}>My Courses</Text>
           )}
-          
+
           <TouchableOpacity onPress={toggleSearch} style={styles.searchButton}>
-            <Ionicons 
-              name={isSearching ? "close-outline" : "search"} 
-              size={22} 
-              color="#1F2937" 
+            <Ionicons
+              name={isSearching ? "close-outline" : "search"}
+              size={22}
+              color="#1F2937"
             />
           </TouchableOpacity>
         </View>
@@ -387,8 +390,8 @@ export default function MyCoursesScreen() {
                 <Ionicons name="trending-up-outline" size={20} color="#1a8a74" />
               </View>
               <Text style={styles.statNumber}>
-                {courses.length > 0 
-                  ? Math.round(courses.reduce((acc, c) => acc + c.progress, 0) / courses.length) 
+                {courses.length > 0
+                  ? Math.round(courses.reduce((acc, c) => acc + c.progress, 0) / courses.length)
                   : 0}%
               </Text>
               <Text style={styles.statLabel}>Avg Progress</Text>
@@ -444,11 +447,11 @@ export default function MyCoursesScreen() {
                   {searchQuery.length > 0 ? 'No matching courses found' : 'No courses found'}
                 </Text>
                 <Text style={styles.emptySubText}>
-                  {searchQuery.length > 0 
-                    ? `Try adjusting your search for "${searchQuery}"` 
-                    : activeTab === "All Courses" 
-                      ? "You haven't enrolled in any courses yet" 
-                      : `No ${activeTab.toLowerCase()} courses available`}
+                  {searchQuery.length > 0
+                    ? `Try adjusting your search for "${searchQuery}"`
+                    : activeTab === "All Courses"
+                      ? "You haven't enrolled in any courses yet"
+                      : `No  courses available`}
                 </Text>
               </View>
             ) : (
@@ -471,12 +474,12 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FFF",
-        paddingVertical: height * 0.030
 
   },
   container: {
     flex: 1,
     backgroundColor: "#F5F7F8",
+    position: 'relative',
   },
   loadingContainer: {
     flex: 1,
@@ -522,25 +525,32 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   header: {
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
-    paddingBottom: 5,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingBottom: 12, 
     backgroundColor: "#FFF",
+    borderBottomWidth: 1, 
+    borderBottomColor: '#F0F0F0', 
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#f7faf8",
     justifyContent: "center",
     alignItems: "center",
   },
   searchButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: "#F7FAF8",
     justifyContent: "center",
     alignItems: "center",
@@ -582,7 +592,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   scrollContent: {
-    paddingBottom: 20,
+    paddingTop: STATUSBAR_HEIGHT + 70,
+    paddingBottom: 30,
   },
   statsRow: {
     flexDirection: "row",

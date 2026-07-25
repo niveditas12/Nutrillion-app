@@ -429,7 +429,6 @@ const PackageDetailsScreen = () => {
 
 export default PackageDetailsScreen;
 
-// Helper components remain the same...
 const IncludedItem = ({ icon, title, desc }) => (
     <View style={styles.includedRow}>
         <View style={styles.iconBox}>
@@ -505,7 +504,7 @@ const styles = StyleSheet.create({
         flexGrow: 1,
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 20,
-        paddingBottom: 20,
+        paddingBottom: 30,
     },
     packageCard: {
         backgroundColor: "#ecfdf5",

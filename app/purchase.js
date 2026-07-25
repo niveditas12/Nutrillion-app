@@ -6,9 +6,11 @@ import {
   ActivityIndicator,
   Alert,
   Dimensions,
+  Platform,
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -24,6 +26,7 @@ import ProgramPopup from "../components/programPopup";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const Purchases = () => {
   const router = useRouter();
@@ -587,24 +590,25 @@ const Purchases = () => {
   );
 };
 
-// ============================================
-// STYLES - FIXED (Same as PersonalInfoScreen)
-// ============================================
+
 const styles = StyleSheet.create({
-  // ✅ Changed: Removed paddingVertical
   safeArea: {
     flex: 1,
     backgroundColor: "#F7F7F7",
   },
-  container: {
+ container: {
     flex: 1,
     backgroundColor: "#F7F7F7",
-  },
-  
-  // ✅ Changed: Removed position:absolute, added borderBottom
+    position: 'relative', 
+},
   fixedHeader: {
-    height: 82, 
-    paddingTop: 40,
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
+    height: STATUSBAR_HEIGHT + 50,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
     paddingHorizontal: HORIZONTAL_PADDING,
     flexDirection: "row",
     alignItems: "center",
@@ -612,7 +616,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7F7",
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
-  }, 
+},
   
   backBtn: {
     width: 34,
@@ -634,35 +638,34 @@ const styles = StyleSheet.create({
     color: "#111",
   },
   
-  // ✅ Added: New style
   scrollView: {
     flex: 1,
     backgroundColor: "#F7F7F7",
   },
   
-  // ✅ Changed: paddingTop from 95 to 10
-  scrollContent: {
-    paddingTop: 10,
+ scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 58, 
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingBottom: 30,
-  },
+},
   
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-  },
+},
+errorContainer: {
+    flex: 1, 
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+},
   loadingText: {
     marginTop: 12,
     color: "#98a19b",
     fontSize: 14,
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
+ 
   errorText: {
     color: "#EF4444",
     fontSize: 16,

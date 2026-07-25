@@ -5,8 +5,10 @@ import {
     ActivityIndicator,
     Alert,
     Dimensions,
+    Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -17,6 +19,7 @@ import { getProfileStepDetails, updateProfileStep } from "../apis/api";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const MedicalDetails = () => {
     const router = useRouter();
@@ -127,7 +130,6 @@ const MedicalDetails = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Header - Same as PersonalInfoScreen */}
                 <View style={styles.fixedHeader}>
                     <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
                         <Ionicons name="chevron-back" size={20} color="#111" />
@@ -136,7 +138,6 @@ const MedicalDetails = () => {
                     <View style={{ width: 34 }} />
                 </View>
 
-                {/* ScrollView - Same as PersonalInfoScreen */}
                 <ScrollView 
                     style={styles.scrollView}
                     contentContainerStyle={styles.scrollContent}
@@ -327,23 +328,29 @@ const MedicalDetails = () => {
 export default MedicalDetails;
 
 const styles = StyleSheet.create({
-    // ✅ Changed: Removed paddingVertical
     safeArea: { flex: 1, backgroundColor: "#F7F7F7" },
-    container: { flex: 1, backgroundColor: "#F7F7F7" },
-    loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+container: { 
+    flex: 1, 
+    backgroundColor: "#F7F7F7",
+    position: 'relative',
+},    loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
     
-    // ✅ Changed: Removed position:absolute, added borderBottom
-    fixedHeader: { 
-        height: 82, 
-        paddingTop: 40, 
-        paddingHorizontal: HORIZONTAL_PADDING, 
-        flexDirection: "row", 
-        alignItems: "center", 
-        justifyContent: "space-between", 
-        backgroundColor: "#F7F7F7",
-        borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
-    },
+fixedHeader: { 
+    position: 'absolute',
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
+    height: STATUSBAR_HEIGHT + 50,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingHorizontal: HORIZONTAL_PADDING, 
+    flexDirection: "row", 
+    alignItems: "center", 
+    justifyContent: "space-between", 
+    backgroundColor: "#F7F7F7",
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+},
     
     backBtn: { 
         width: 34, 
@@ -356,18 +363,16 @@ const styles = StyleSheet.create({
     
     headerTitle: { fontSize: 26, fontWeight: "700", color: "#111" },
     
-    // ✅ Added: New style
     scrollView: {
         flex: 1,
         backgroundColor: "#F7F7F7",
     },
     
-    // ✅ Changed: paddingTop from 100 to 10
     scrollContent: { 
-        paddingTop: 10, 
-        paddingHorizontal: HORIZONTAL_PADDING, 
-        paddingBottom: 30 
-    },
+    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingHorizontal: HORIZONTAL_PADDING, 
+    paddingBottom: 30 
+},
     
     progressWrap: { 
         backgroundColor: "#F1F1F1", 

@@ -72,11 +72,12 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { usePathname, useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function BottomNavigator() {
   const router = useRouter();
   const pathname = usePathname();
-
+const insets = useSafeAreaInsets();
   const tabs = [
     {
       name: "Home",
@@ -137,8 +138,8 @@ export default function BottomNavigator() {
   ];
 
   return (
-    <View style={styles.wrapper}>
-      <View style={styles.container}>
+  <View style={[styles.wrapper, { paddingBottom: insets.bottom || 0 }]}>
+    <View style={[styles.container]}>
         {tabs.map((tab, index) => {
           if (tab.center) {
             return (
@@ -195,29 +196,26 @@ export default function BottomNavigator() {
 const styles = StyleSheet.create({
   wrapper: {
     backgroundColor: "#F5F5F5",
-  },
-
-  container: {
+      overflow: 'visible',
+},
+container: {
     height: 65,
     backgroundColor: "#fff",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
-
     borderTopLeftRadius: 25,
     borderTopRightRadius: 25,
-
     shadowColor: "#000",
     shadowOffset: {
-      width: 0,
-      height: -3,
+        width: 0,
+        height: -3,
     },
     shadowOpacity: 0.12,
     shadowRadius: 10,
-
     elevation: 18,
-  },
-
+    overflow: 'visible', // ✅ ADD
+},
   tab: {
     flex: 1,
     alignItems: "center",

@@ -25,7 +25,7 @@ const EnquirySupportScreen = () => {
         <View style={{ flex: 1 }}>
           <Text style={styles.infoTitle}>Need immediate help?</Text>
           <Text style={styles.infoText}>
-            Our support team is available Mon-Sat from 9 AM to 6 PM.
+            Our support team is available Mon-Sat from 10 AM to 7 PM.
           </Text>
         </View>
       </View>

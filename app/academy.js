@@ -28,7 +28,6 @@ const AcademyScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Fixed Header - Same as HomeScreen */}
                 <View style={[styles.fixedHeader, scrollY > 50 && styles.fixedHeaderShadow]}>
                     <View style={styles.headerRow}>
                         <View>
@@ -113,7 +112,6 @@ const AcademyScreen = () => {
                             </TouchableOpacity>
                         </View>
 
-                        {/* CARD 2 */}
                         <View style={styles.courseCard}>
                             <Image
                                 source={require("../assets/images/Android.png")}
@@ -202,7 +200,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: "#EAF7F2",
-        padding: 8, // Same as HomeScreen padding
+        padding: 8, 
         borderRadius: 12,
         marginTop: 12,
     },
@@ -214,7 +212,7 @@ const styles = StyleSheet.create({
     scrollContent: {
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingTop: 200,
-        paddingBottom: 80,
+    paddingBottom: 30,
     },
     sectionTitle: {
         fontSize: 16,

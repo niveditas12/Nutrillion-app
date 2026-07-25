@@ -5,8 +5,10 @@ import {
     ActivityIndicator,
     Dimensions,
     FlatList,
+    Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -15,6 +17,7 @@ import {
 import { getDietPlanDashboard } from "../apis/api";
 
 const { width, height } = Dimensions.get('window');
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const DietPlan = () => {
     const router = useRouter();
@@ -235,7 +238,6 @@ const DietPlan = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Header - Updated */}
                 <View style={styles.fixedHeader}>
                     <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
                         <Ionicons name="chevron-back" size={20} color="#111" />
@@ -249,7 +251,6 @@ const DietPlan = () => {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
                 >
-                    {/* Active Plan */}
                     <View style={styles.activeCard}>
                         <View>
                             <Text style={styles.activeText}>ACTIVE PLAN</Text>
@@ -268,7 +269,6 @@ const DietPlan = () => {
                         </View>
                     </View>
 
-                    {/* Progress */}
                     <View style={styles.progressCard}>
                         <View style={styles.row}>
                             <Text style={styles.title}>Weekly Adherence</Text>
@@ -284,7 +284,6 @@ const DietPlan = () => {
                         </Text>
                     </View>
 
-                    {/* Daily Target */}
                     <View style={styles.targetCard}>
                         <Text style={styles.targetTitle}>Daily Target</Text>
                         <View style={styles.targetGrid}>
@@ -315,7 +314,6 @@ const DietPlan = () => {
                         </View>
                     </View>
 
-                    {/* Days - Horizontal Scroll */}
                     <View style={styles.daysContainer}>
                         <FlatList
                             ref={flatListRef}
@@ -334,7 +332,6 @@ const DietPlan = () => {
                         />
                     </View>
 
-                    {/* Current Day Title */}
                     <View style={styles.currentDayContainer}>
                         <Text style={styles.section}>
                             {days[currentDayIndex]?.day || `Day ${currentDayIndex + 1}`} - Meals
@@ -421,19 +418,16 @@ const DietPlan = () => {
     );
 };
 
-// ============================================
-// STYLES - FIXED (Same as PersonalInfoScreen)
-// ============================================
 const styles = StyleSheet.create({
-    // ✅ Changed: Removed paddingVertical
     safeArea: {
         flex: 1,
         backgroundColor: "#F7F7F7",
     },
-    container: {
-        flex: 1,
-        backgroundColor: "#F7F7F7"
-    },
+   container: {
+    flex: 1,
+    backgroundColor: "#F7F7F7",
+    position: 'relative', 
+},
     centerContainer: {
         flex: 1,
         justifyContent: "center",
@@ -482,19 +476,22 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     
-    // ✅ Changed: Removed position:absolute, added borderBottom
-    fixedHeader: {
-        height: 82,
-        paddingTop: 40,
-        paddingHorizontal: 20,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: "#F7F7F7",
-        borderBottomWidth: 1,
-        borderBottomColor: "#F0F0F0",
-    },
-    
+   fixedHeader: {
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
+    height: STATUSBAR_HEIGHT + 50, 
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F7F7F7",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F0F0",
+},
     backBtn: {
         width: 34,
         height: 34,
@@ -515,28 +512,24 @@ const styles = StyleSheet.create({
         color: "#111"
     },
     
-    // ✅ Added: New style
     scrollView: {
         flex: 1,
         backgroundColor: "#F7F7F7",
     },
     
-    // ✅ Changed: paddingTop from 95 to 10
-    scrollContent: {
-        paddingTop: 10,
-        paddingHorizontal: 16,
-        paddingBottom: 30
-    },
-    
-    activeCard: {
-        backgroundColor: "#58b96b",
-        borderRadius: 10,
-        padding: 16,
-        marginTop: 10,
-        flexDirection: "row",
-        justifyContent: "space-between",
-        marginBottom: 14
-    },
+ scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 58,
+    paddingHorizontal: 16,
+    paddingBottom: 30,
+},
+   activeCard: {
+    backgroundColor: "#58b96b",
+    borderRadius: 10,
+    padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 14,
+},
     activeText: {
         color: "#d9ffe3",
         fontSize: 10,

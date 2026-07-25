@@ -4,8 +4,10 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,6 +21,7 @@ import { useToast } from "../components/contexts/ToastContext";
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const CONTENT_WIDTH = width - (HORIZONTAL_PADDING * 2);
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const TermsConditionsScreen = () => {
   const router = useRouter();
@@ -231,12 +234,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFF",
   },
-  container: {
+container: {
     flex: 1,
     backgroundColor: "#FFF",
-  },
-  /* Header - Centered */
-  fixedHeader: {
+    position: 'relative', 
+},
+ fixedHeader: {
     position: "absolute",
     top: 0,
     left: 0,
@@ -247,18 +250,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
-    height: 100,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingBottom: 10,
+    height: STATUSBAR_HEIGHT + 50, 
+    borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#F5F5F5",
-    alignItems: "center",
+},
+backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
+    backgroundColor: "#fff",
     justifyContent: "center",
-  },
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+},
   headerCenter: {
     flex: 1,
     alignItems: "center",
@@ -269,15 +279,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#111",
   },
-  headerRight: {
-    width: 40,
-  },
-  scrollContent: {
+ headerRight: {
+    width: 34, 
+},
+ scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 100,
-    paddingBottom: 20,
-  },
+    paddingTop: STATUSBAR_HEIGHT + 58,
+    paddingBottom: 30,
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

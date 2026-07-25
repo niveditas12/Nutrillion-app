@@ -5,8 +5,10 @@ import {
   Animated,
   Dimensions,
   Modal,
+  Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,6 +18,7 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { startAssessment, submitAnswer, submitAssessmentFinal } from "../apis/api";
 
 const { width,height } = Dimensions.get('window');
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 // Toast Component
 const Toast = ({ message, type, onClose }) => {
@@ -856,12 +859,12 @@ export default function AssessmentScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+container: {
     flex: 1,
     backgroundColor: '#F8F9FB',
-        paddingVertical: height * 0.030
-
-  },
+    position: 'relative', 
+    
+},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -948,16 +951,21 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 18,
   },
-  header: {
+ header: {
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8, 
     paddingBottom: 10,
     backgroundColor: '#FFF',
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
-  },
+},
   backButton: {
     padding: 4,
   },
@@ -993,13 +1001,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1F2937',
   },
-  scrollView: {
+scrollView: {
     flex: 1,
-  },
-  scrollContent: {
+    paddingTop: STATUSBAR_HEIGHT + 70, 
+},
+ scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 20,
-  },
+    paddingBottom: 30,
+},
   progressContainer: {
     marginTop: 14,
   },
@@ -1369,6 +1378,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   bottomSpacer: {
-    height: 16,
+    height: 150,
   },
 });

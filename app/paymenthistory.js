@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Dimensions,
+    Platform,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -15,6 +17,7 @@ import { getMyPurchases } from "../apis/api";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const PaymentHistoryScreen = () => {
     const router = useRouter();
@@ -306,7 +309,6 @@ const PaymentHistoryScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Header - Centered Title */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                         <Ionicons name="arrow-back" size={22} color="#111" />
@@ -317,7 +319,6 @@ const PaymentHistoryScreen = () => {
                     <View style={styles.headerRight} />
                 </View>
 
-                {/* Tabs */}
                 <View style={styles.tabsWrapper}>
                     <View style={styles.tabs}>
                         {TABS.map((tab) => (
@@ -356,15 +357,15 @@ const PaymentHistoryScreen = () => {
 export default PaymentHistoryScreen;
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: "#FFF",
-        paddingVertical: height * 0.030
-    },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#FFF",
+},
     container: {
-        flex: 1,
-        backgroundColor: "#FFF",
-    },
+    flex: 1,
+    backgroundColor: "#FFF",
+    position: 'relative',
+},
     centerContainer: {
         flex: 1,
         justifyContent: "center",
@@ -373,23 +374,35 @@ const styles = StyleSheet.create({
         minHeight: 300,
     },
 
-    /* Header - Centered */
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 40,
-        paddingBottom: 10,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: "#F3F4F6",
-        alignItems: "center",
-        justifyContent: "center",
-    },
+   header: {
+    position: 'absolute', 
+    top: 0, 
+    left: 0, 
+    right: 0, 
+    zIndex: 10, 
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingBottom: 10,
+    backgroundColor: "#FFF", 
+    borderBottomWidth: 1, 
+    borderBottomColor: '#F0F0F0', 
+},
+  backButton: {
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
+    backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+},
     headerCenter: {
         flex: 1,
         alignItems: "center",
@@ -401,16 +414,16 @@ const styles = StyleSheet.create({
         color: "#111",
     },
     headerRight: {
-        width: 40, // Same width as back button for balance
+        width: 34, 
     },
 
-    /* Tabs */
-    tabsWrapper: {
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingBottom: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F1F5F9",
-    },
+  tabsWrapper: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+    marginTop: STATUSBAR_HEIGHT + 78, 
+},
     tabs: {
         flexDirection: "row",
         gap: 10,
@@ -434,11 +447,11 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 15,
-        paddingBottom: 20,
-        flexGrow: 1,
-    },
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 15, 
+    paddingBottom: 30,
+    flexGrow: 1,
+},
 
     card: {
         backgroundColor: "#FFF",

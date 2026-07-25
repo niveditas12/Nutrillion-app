@@ -378,7 +378,6 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#F8F9FB",
     },
-    /* Header - Updated */
     header: {
         flexDirection: "row",
         alignItems: "center",
@@ -403,7 +402,7 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingBottom: 20,
+        paddingBottom: 30,
     },
     doctorCard: {
         backgroundColor: "#FFF",

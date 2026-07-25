@@ -6,9 +6,11 @@ import {
     Dimensions,
     Image,
     Linking,
+    Platform,
     RefreshControl,
     SafeAreaView,
     ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -20,6 +22,7 @@ import { useToast } from "../components/contexts/ToastContext";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const MyAppoinmentsScreen = () => {
     const router = useRouter();
@@ -306,7 +309,6 @@ const MyAppoinmentsScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                {/* Header - Fixed (NO absolute positioning) */}
                 <View style={styles.fixedHeader}>
                     <Text style={styles.headerTitle}>My Appointments</Text>
                     <TouchableOpacity onPress={onRefresh}>
@@ -314,7 +316,6 @@ const MyAppoinmentsScreen = () => {
                     </TouchableOpacity>
                 </View>
 
-                {/* ScrollView - Updated */}
                 <ScrollView
                     style={styles.scrollView}
                     contentContainerStyle={styles.scrollContent}
@@ -539,11 +540,7 @@ const MyAppoinmentsScreen = () => {
 
 export default MyAppoinmentsScreen;
 
-// ============================================
-// STYLES - FIXED (Same as PersonalInfoScreen)
-// ============================================
 const styles = StyleSheet.create({
-    // ✅ Changed: Removed paddingVertical
     safeArea: {
         flex: 1,
         backgroundColor: "#F8F9FB",
@@ -551,12 +548,16 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: "#F8F9FB",
+        position: 'relative', 
     },
-    
-    // ✅ Changed: Removed position:absolute, added borderBottom
     fixedHeader: {
-        height: 82,
-        paddingTop: 40,
+        position: 'absolute', 
+        top: 0, 
+        left: 0, 
+        right: 0, 
+        zIndex: 10,
+        height: STATUSBAR_HEIGHT + 50, 
+        paddingTop: STATUSBAR_HEIGHT + 8, 
         paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         justifyContent: "space-between",
@@ -565,26 +566,26 @@ const styles = StyleSheet.create({
         borderBottomWidth: 1,
         borderBottomColor: "#F0F0F0",
     },
-    
+
     headerTitle: {
         fontSize: 26,
         fontWeight: "700",
         color: "#222",
+        textAlign: "center",
+        alignSelf: "center",
+        width: "100%",
     },
-    
-    // ✅ Added: New style
+
     scrollView: {
         flex: 1,
         backgroundColor: "#F8F9FB",
     },
-    
-    // ✅ Changed: paddingTop from 100 to 10
+
     scrollContent: {
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 10,
-        paddingBottom: 80, // Extra space for BottomNavigator
+        paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingBottom: 30,
     },
-    
     tabsContainer: {
         flexDirection: "row",
         justifyContent: "space-between",

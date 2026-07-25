@@ -12,12 +12,14 @@ import {
   SafeAreaView,
   ScrollView,
   Share,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View
 } from "react-native";
 import RenderHTML from 'react-native-render-html';
+import { enableFreeze, enableScreens, Screen } from 'react-native-screens';
 import Icon from "react-native-vector-icons/Feather";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
@@ -25,12 +27,15 @@ import { updateVideoProgress } from "../apis/api";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const { height } = Dimensions.get("window");
+const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+
+enableScreens();
+enableFreeze();
 
 export default function CourseModuleDetails() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const videoRef = useRef(null);
-  const [showControls, setShowControls] = useState(true); 
   const [modalVisible, setModalVisible] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingVideo, setIsLoadingVideo] = useState(true);
@@ -41,9 +46,8 @@ export default function CourseModuleDetails() {
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isUpdatingProgress, setIsUpdatingProgress] = useState(false);
   const [videoError, setVideoError] = useState(false);
-  const [videoAspectRatio, setVideoAspectRatio] = useState(16 / 9);
-  const [controlsTimeout, setControlsTimeout] = useState(null);
   const [isControlsVisible, setIsControlsVisible] = useState(true);
+  const [controlsTimeout, setControlsTimeout] = useState(null);
 
   const videoId = params.videoId;
   const videoTitle = params.videoTitle || 'Video';
@@ -75,9 +79,11 @@ export default function CourseModuleDetails() {
     player.loop = false;
     player.staysActiveInBackground = false;
     player.showNowPlayingNotification = false;
-    if (resumePosition > 0) {
+    if (resumePosition > 0 && progressPercentage < 100) {
       player.currentTime = resumePosition;
     }
+    player.play();
+    setIsPlaying(true);
   });
 
   useEffect(() => {
@@ -102,36 +108,22 @@ export default function CourseModuleDetails() {
   useEffect(() => {
     if (!player) return;
 
-    let interval;
-    const subscription = player.addListener('playbackStatusChange', (status) => {
-      if (status === 'playing') {
-        interval = setInterval(() => {
-          const currentTime = player.currentTime;
-          const duration = player.duration;
-          if (duration > 0) {
-            const progressPercent = (currentTime / duration) * 100;
-            setProgress(Math.min(progressPercent, 100));
-            setCurrentTime(currentTime);
-            setDuration(duration);
-          }
-        }, 500);
-      } else {
-        if (interval) {
-          clearInterval(interval);
-          interval = null;
+    const interval = setInterval(() => {
+      if (player) {
+        const currentTime = player.currentTime;
+        const duration = player.duration;
+        if (duration > 0) {
+          const progressPercent = (currentTime / duration) * 100;
+          setProgress(Math.min(progressPercent, 100));
+          setCurrentTime(currentTime);
+          setDuration(duration);
         }
       }
-    });
+    }, 500);
 
-    return () => {
-      subscription.remove();
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
+    return () => clearInterval(interval);
   }, [player]);
 
-  // Loading timeout (30 seconds for HLS videos)
   useEffect(() => {
     let timeout;
     if (isLoadingVideo) {
@@ -157,14 +149,6 @@ export default function CourseModuleDetails() {
       }
     };
   }, []);
-
-  const calculateVideoHeight = () => {
-    const maxHeight = SCREEN_HEIGHT * 0.4;
-    const calculatedHeight = SCREEN_WIDTH / videoAspectRatio;
-    return Math.min(calculatedHeight, maxHeight);
-  };
-
-  const videoHeight = calculateVideoHeight();
 
   const handleBack = () => {
     if (progress > 0 && videoId) {
@@ -211,12 +195,14 @@ export default function CourseModuleDetails() {
   };
 
   const handlePlayPause = () => {
-    if (!videoError) {
+    if (!videoError && player) {
       if (isPlaying) {
         player.pause();
       } else {
         player.play();
       }
+      setIsPlaying(!isPlaying);
+      
       if (!isControlsVisible) {
         setIsControlsVisible(true);
         if (controlsTimeout) {
@@ -234,7 +220,7 @@ export default function CourseModuleDetails() {
   const handleLoad = () => {
     setIsLoadingVideo(false);
     setVideoError(false);
-    if (resumePosition > 0) {
+    if (resumePosition > 0 && progressPercentage < 100) {
       player.currentTime = resumePosition;
     }
   };
@@ -254,8 +240,8 @@ export default function CourseModuleDetails() {
 
   const handleSeek = (event) => {
     const { locationX } = event.nativeEvent;
-    const width = SCREEN_WIDTH - 40;
-    const percent = Math.max(0, Math.min(1, locationX / width));
+    const progressWidth = SCREEN_WIDTH - 32;
+    const percent = Math.max(0, Math.min(1, locationX / progressWidth));
     if (player && duration > 0 && !videoError) {
       const seekTime = percent * duration;
       player.currentTime = seekTime;
@@ -265,18 +251,9 @@ export default function CourseModuleDetails() {
   };
 
   const toggleMute = () => {
-    player.muted = !isMuted;
-    setIsMuted(!isMuted);
-    if (!isControlsVisible) {
-      setIsControlsVisible(true);
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-        setControlsTimeout(null);
-      }
-      const timeout = setTimeout(() => {
-        setIsControlsVisible(false);
-      }, 3000);
-      setControlsTimeout(timeout);
+    if (player) {
+      player.muted = !isMuted;
+      setIsMuted(!isMuted);
     }
   };
 
@@ -285,19 +262,10 @@ export default function CourseModuleDetails() {
     const currentIndex = speeds.indexOf(playbackSpeed);
     const nextIndex = (currentIndex + 1) % speeds.length;
     const newSpeed = speeds[nextIndex];
-    player.rate = newSpeed;
-    setPlaybackSpeed(newSpeed);
-    if (!isControlsVisible) {
-      setIsControlsVisible(true);
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-        setControlsTimeout(null);
-      }
-      const timeout = setTimeout(() => {
-        setIsControlsVisible(false);
-      }, 3000);
-      setControlsTimeout(timeout);
+    if (player) {
+      player.rate = newSpeed;
     }
+    setPlaybackSpeed(newSpeed);
   };
 
   const handleSkipForward = () => {
@@ -316,6 +284,16 @@ export default function CourseModuleDetails() {
     }
   };
 
+  const toggleFullscreen = async () => {
+    try {
+      if (videoRef.current) {
+        await videoRef.current.enterFullscreen();
+      }
+    } catch (error) {
+      console.error('Fullscreen error:', error);
+    }
+  };
+
   const formatTime = (time) => {
     if (!time || isNaN(time) || time === Infinity || time === -Infinity) return '0:00';
     if (time < 0) return '0:00';
@@ -324,19 +302,15 @@ export default function CourseModuleDetails() {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const openModal = () => {
-    setModalVisible(true);
-  };
-
-  const closeModal = () => {
-    setModalVisible(false);
-  };
+  const openModal = () => setModalVisible(true);
+  const closeModal = () => setModalVisible(false);
 
   const handleRetry = () => {
     setVideoError(false);
     setIsLoadingVideo(true);
-    if (videoUrl) {
+    if (videoUrl && player) {
       player.load(videoUrl);
+      player.play();
     }
   };
 
@@ -350,15 +324,15 @@ export default function CourseModuleDetails() {
         .substring(0, 200);
     }
 
-    let message = `📚 ${videoTitle || 'Lesson'}`;
-    message += `\n\n📖 Course: ${courseData?.title || courseTitle || 'Course'}`;
-    message += `\n📝 Module: ${moduleTitle || 'Module'}`;
+    let message = ` ${videoTitle || 'Lesson'}`;
+    message += `\n\n Course: ${courseData?.title || courseTitle || 'Course'}`;
+    message += `\n Module: ${moduleTitle || 'Module'}`;
 
     if (cleanDescription) {
       message += `\n\n ${cleanDescription}`;
     }
 
-    message += `\n\n🔗 nutrillionapp://lesson/${videoId || 'course'}`;
+    message += `\n\n nutrillionapp://lesson/${videoId || 'course'}`;
 
     return message;
   };
@@ -618,8 +592,7 @@ export default function CourseModuleDetails() {
       color: '#4B5563',
       fontSize: 14,
       lineHeight: 20,
-            paddingLeft: 10,
-
+      paddingLeft: 10,
     },
     strong: {
       fontWeight: '700',
@@ -642,282 +615,282 @@ export default function CourseModuleDetails() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Ionicons name="chevron-back" size={22} color="#1F3C32" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {courseData?.title || 'Lesson Details'}
-        </Text>
-
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.iconButton} onPress={openModal}>
-            <Ionicons name="ellipsis-vertical" size={22} color="#1F3C32" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <View style={styles.navRow}>
-          <TouchableOpacity style={styles.navButton} onPress={goToPrevVideo}>
-            <Icon name="chevron-left" size={20} color="#666" />
-            <Text style={styles.navText}>Prev</Text>
+    <Screen style={styles.container} activityState={2}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+            <Ionicons name="chevron-back" size={22} color="#1F3C32" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navButton} onPress={goToNextVideo}>
-            <Text style={styles.navText}>Next</Text>
-            <Icon name="chevron-right" size={20} color="#666" />
-          </TouchableOpacity>
-        </View>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {courseData?.title || 'Lesson Details'}
+          </Text>
 
-        {/* Video Player */}
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={handleVideoTap}
-          style={[styles.videoCard, { height: videoHeight }]}
-        >
-          <VideoView
-            ref={videoRef}
-            style={styles.video}
-            player={player}
-            fullscreenOptions={{
-              allowsFullscreen: true
-            }}
-            contentFit="contain"
-            nativeControls={false}
-            onLoad={handleLoad}
-            onError={handleError}
-            onPlaybackStatusUpdate={(status) => {
-              if (status === 'ended') {
-                handleEnd();
-              }
-            }}
-          />
-
-          {/* Loading Indicator */}
-          {isLoadingVideo && (
-            <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color="#22C58B" />
-              <Text style={styles.loadingText}>Loading video...</Text>
-            </View>
-          )}
-
-          {/* Video Controls */}
-          {!isLoadingVideo && !videoError && isControlsVisible && (
-            <>
-              <View style={styles.videoOverlay}>
-                <View style={styles.videoTopRow}>
-                  <View style={styles.videoTag}>
-                    <Icon name="video" size={14} color="#fff" />
-                    <Text style={styles.videoTagText}>Video Lesson</Text>
-                  </View>
-                  <View style={styles.videoTime}>
-                    <Icon name="clock" size={14} color="#fff" />
-                    <Text style={styles.videoTimeText}>{formatTime(duration)}</Text>
-                  </View>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={styles.playButton}
-                onPress={handlePlayPause}
-                activeOpacity={0.8}
-              >
-                <Icon name={isPlaying ? "pause" : "play"} color="#fff" size={30} />
-              </TouchableOpacity>
-
-              <View style={styles.duration}>
-                <Text style={styles.durationText}>{formatTime(currentTime)}</Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.progressIndicator}
-                onPress={handleSeek}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.progressBar, { width: `${progress}%` }]} />
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.speedButton} onPress={handleSpeedChange}>
-                <Text style={styles.speedText}>{playbackSpeed}x</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.muteButton} onPress={toggleMute}>
-                <Ionicons name={isMuted ? "volume-mute" : "volume-high"} size={20} color="#FFF" />
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.skipForwardButton} onPress={handleSkipForward}>
-                <Ionicons name="play-forward" size={20} color="#FFF" />
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.skipBackwardButton} onPress={handleSkipBackward}>
-                <Ionicons name="play-back" size={20} color="#FFF" />
-              </TouchableOpacity>
-            </>
-          )}
-
-          {videoError && (
-            <View style={styles.errorOverlay}>
-              <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
-              <Text style={styles.errorText}>Failed to load video</Text>
-              <TouchableOpacity style={styles.retryVideoButton} onPress={handleRetry}>
-                <Text style={styles.retryVideoButtonText}>Retry</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* Content Card */}
-        <View style={styles.contentCard}>
-          <Text style={styles.title}>{videoTitle}</Text>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Ionicons name="folder-outline" size={16} color="#888" />
-              <Text style={styles.statText}>
-                {moduleTitle && moduleTitle.length > 25
-                  ? moduleTitle.substring(0, 25) + '...'
-                  : moduleTitle || 'Module'}
-              </Text>
-            </View>
-            <View style={styles.statItem}>
-              <Icon name="clock" size={16} color="#888" />
-              <Text style={styles.statText}>{duration > 0 ? formatTime(duration) : '--:--'} min</Text>
-            </View>
-          </View>
-          <View style={styles.tagRow}>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{courseData?.title?.substring(0, 30) || 'Course'}</Text>
-            </View>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Video Class</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Video Description */}
-        {videoDescription && (
-          <View style={styles.sectionCard}>
-            <View style={styles.sectionHeader}>
-              <MaterialIcons name="description" size={18} color="#22C58B" />
-              <Text style={styles.heading}>About this lesson</Text>
-            </View>
-            <RenderHTML
-              contentWidth={SCREEN_WIDTH - 68}
-              source={{ html: videoDescription }}
-              tagsStyles={htmlTagsStyles}
-            />
-          </View>
-        )}
-
-        {moduleDescription && (
-          <View style={styles.sectionCard}>
-            <View style={styles.sectionHeader}>
-              <MaterialIcons name="info-outline" size={18} color="#2563EB" />
-              <Text style={styles.heading}>Module Overview</Text>
-            </View>
-            <RenderHTML
-              contentWidth={SCREEN_WIDTH - 68}
-              source={{ html: moduleDescription }}
-              tagsStyles={htmlTagsStyles}
-            />
-          </View>
-        )}
-
-        {assessmentId && (
-          <View style={styles.quizCard}>
-            <View style={styles.quizLeft}>
-              <View style={styles.quizIconContainer}>
-                <MaterialIcons name="quiz" size={22} color="#ffff" />
-              </View>
-              <View>
-                <Text style={styles.quizTitle}>Module Quiz</Text>
-                <Text style={styles.quizSubtitle}>Test your understanding</Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.quizViewButton} onPress={navigateToQuiz}>
-              <Text style={styles.quizViewText}>Take Quiz</Text>
+          <View style={styles.headerRight}>
+            <TouchableOpacity style={styles.iconButton} onPress={openModal}>
+              <Ionicons name="ellipsis-vertical" size={22} color="#1F3C32" />
             </TouchableOpacity>
           </View>
-        )}
-
-        <View style={styles.moduleProgressCard}>
-          <Text style={styles.moduleProgressTitle}>Lesson Progress</Text>
-          <View style={styles.moduleProgressBar}>
-            <View style={[styles.moduleProgressFill, { width: `${Math.min(progress, 100)}%` }]} />
-          </View>
-          <Text style={styles.moduleProgressText}>{Math.min(Math.round(progress), 100)}% completed</Text>
         </View>
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.navRow}>
+            <TouchableOpacity style={styles.navButton} onPress={goToPrevVideo}>
+              <Icon name="chevron-left" size={20} color="#666" />
+              <Text style={styles.navText}>Prev</Text>
+            </TouchableOpacity>
 
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={closeModal}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.dragHandle} />
+            <TouchableOpacity style={styles.navButton} onPress={toggleFullscreen}>
+              <Ionicons name="expand-outline" size={20} color="#666" />
+              <Text style={styles.navText}>Full</Text>
+            </TouchableOpacity>
 
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalHeaderTitle}>Lesson Options</Text>
-              <TouchableOpacity
-                style={styles.modalCloseBtn}
-                onPress={closeModal}
-              >
-                <Ionicons name="close" size={20} color="#999" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity style={styles.navButton} onPress={goToNextVideo}>
+              <Text style={styles.navText}>Next</Text>
+              <Icon name="chevron-right" size={20} color="#666" />
+            </TouchableOpacity>
+          </View>
 
-            <View style={styles.modalLessonCard}>
-              <View style={styles.modalLessonImagePlaceholder}>
-                <Ionicons name="play-circle" size={32} color="#22C58B" />
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={handleVideoTap}
+            style={styles.videoCard}
+          >
+            <VideoView
+              ref={videoRef}
+              style={styles.video}
+              player={player}
+              allowsFullscreen={true}
+              contentFit="contain"
+              nativeControls={false}
+              onLoad={handleLoad}
+              onError={handleError}
+              onPlaybackStatusUpdate={(status) => {
+                if (status === 'ended') {
+                  handleEnd();
+                }
+              }}
+            />
+
+            {isLoadingVideo && (
+              <View style={styles.loadingOverlay}>
+                <ActivityIndicator size="large" color="#22C58B" />
+                <Text style={styles.loadingText}>Loading video...</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.modalModuleText}>
-                  {moduleTitle?.toUpperCase() || 'MODULE'} • LESSON {currentVideoIdx + 1}
-                </Text>
-                <Text style={styles.modalLessonTitle} numberOfLines={2}>
-                  {videoTitle}
-                </Text>
-                <View style={styles.modalTimeRow}>
-                  <Ionicons name="time-outline" size={13} color="#8B8B8B" />
-                  <Text style={styles.modalTimeText}>{duration > 0 ? formatTime(duration) : '--:--'} min watch</Text>
-                </View>
-              </View>
-            </View>
+            )}
 
-            {menuItems.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.modalOption}
-                onPress={() => {
-                  if (item.onPress) {
-                    item.onPress();
-                  }
-                }}
-              >
-                <View style={styles.modalLeft}>
-                  <View style={styles.modalIconBox}>{item.icon}</View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.modalOptionTitle}>{item.title}</Text>
-                    <Text style={styles.modalOptionSubtitle}>{item.subtitle}</Text>
+            {!isLoadingVideo && !videoError && isControlsVisible && (
+              <>
+                <View style={styles.videoOverlay}>
+                  <View style={styles.videoTopRow}>
+                    <View style={styles.videoTag}>
+                      <Icon name="video" size={14} color="#fff" />
+                      <Text style={styles.videoTagText}>Video Lesson</Text>
+                    </View>
+                    <View style={styles.videoTime}>
+                      <Icon name="clock" size={14} color="#fff" />
+                      <Text style={styles.videoTimeText}>{formatTime(duration)}</Text>
+                    </View>
                   </View>
                 </View>
-                <AntDesign name="right" size={14} color="#B4B4B4" />
-              </TouchableOpacity>
-            ))}
+
+                <TouchableOpacity
+                  style={styles.playButton}
+                  onPress={handlePlayPause}
+                  activeOpacity={0.8}
+                >
+                  <Icon name={isPlaying ? "pause" : "play"} color="#fff" size={30} />
+                </TouchableOpacity>
+
+                <View style={styles.duration}>
+                  <Text style={styles.durationText}>{formatTime(currentTime)}</Text>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.progressIndicator}
+                  onPress={handleSeek}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.progressBar, { width: `${progress}%` }]} />
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.speedButton} onPress={handleSpeedChange}>
+                  <Text style={styles.speedText}>{playbackSpeed}x</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.muteButton} onPress={toggleMute}>
+                  <Ionicons name={isMuted ? "volume-mute" : "volume-high"} size={20} color="#FFF" />
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.skipForwardButton} onPress={handleSkipForward}>
+                  <Ionicons name="play-forward" size={20} color="#FFF" />
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.skipBackwardButton} onPress={handleSkipBackward}>
+                  <Ionicons name="play-back" size={20} color="#FFF" />
+                </TouchableOpacity>
+              </>
+            )}
+
+            {videoError && (
+              <View style={styles.errorOverlay}>
+                <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
+                <Text style={styles.errorText}>Failed to load video</Text>
+                <TouchableOpacity style={styles.retryVideoButton} onPress={handleRetry}>
+                  <Text style={styles.retryVideoButtonText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.contentCard}>
+            <Text style={styles.title}>{videoTitle}</Text>
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Ionicons name="folder-outline" size={16} color="#888" />
+                <Text style={styles.statText}>
+                  {moduleTitle && moduleTitle.length > 25
+                    ? moduleTitle.substring(0, 25) + '...'
+                    : moduleTitle || 'Module'}
+                </Text>
+              </View>
+              <View style={styles.statItem}>
+                <Icon name="clock" size={16} color="#888" />
+                <Text style={styles.statText}>{duration > 0 ? formatTime(duration) : '--:--'} min</Text>
+              </View>
+            </View>
+            <View style={styles.tagRow}>
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>{courseData?.title?.substring(0, 30) || 'Course'}</Text>
+              </View>
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>Video Class</Text>
+              </View>
+            </View>
           </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+
+          {videoDescription && (
+            <View style={styles.sectionCard}>
+              <View style={styles.sectionHeader}>
+                <MaterialIcons name="description" size={18} color="#22C58B" />
+                <Text style={styles.heading}>About this lesson</Text>
+              </View>
+              <RenderHTML
+                contentWidth={SCREEN_WIDTH - 68}
+                source={{ html: videoDescription }}
+                tagsStyles={htmlTagsStyles}
+              />
+            </View>
+          )}
+
+          {moduleDescription && (
+            <View style={styles.sectionCard}>
+              <View style={styles.sectionHeader}>
+                <MaterialIcons name="info-outline" size={18} color="#2563EB" />
+                <Text style={styles.heading}>Module Overview</Text>
+              </View>
+              <RenderHTML
+                contentWidth={SCREEN_WIDTH - 68}
+                source={{ html: moduleDescription }}
+                tagsStyles={htmlTagsStyles}
+              />
+            </View>
+          )}
+
+          {assessmentId && (
+            <View style={styles.quizCard}>
+              <View style={styles.quizLeft}>
+                <View style={styles.quizIconContainer}>
+                  <MaterialIcons name="quiz" size={22} color="#ffff" />
+                </View>
+                <View>
+                  <Text style={styles.quizTitle}>Module Quiz</Text>
+                  <Text style={styles.quizSubtitle}>Test your understanding</Text>
+                </View>
+              </View>
+              <TouchableOpacity style={styles.quizViewButton} onPress={navigateToQuiz}>
+                <Text style={styles.quizViewText}>Take Quiz</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <View style={styles.moduleProgressCard}>
+            <Text style={styles.moduleProgressTitle}>Lesson Progress</Text>
+            <View style={styles.moduleProgressBar}>
+              <View style={[styles.moduleProgressFill, { width: `${Math.min(progress, 100)}%` }]} />
+            </View>
+            <Text style={styles.moduleProgressText}>{Math.min(Math.round(progress), 100)}% completed</Text>
+          </View>
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+
+        <Modal
+          visible={modalVisible}
+          transparent
+          animationType="slide"
+          onRequestClose={closeModal}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              <View style={styles.dragHandle} />
+
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalHeaderTitle}>Lesson Options</Text>
+                <TouchableOpacity
+                  style={styles.modalCloseBtn}
+                  onPress={closeModal}
+                >
+                  <Ionicons name="close" size={20} color="#999" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.modalLessonCard}>
+                <View style={styles.modalLessonImagePlaceholder}>
+                  <Ionicons name="play-circle" size={32} color="#22C58B" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalModuleText}>
+                    {moduleTitle?.toUpperCase() || 'MODULE'} • LESSON {currentVideoIdx + 1}
+                  </Text>
+                  <Text style={styles.modalLessonTitle} numberOfLines={2}>
+                    {videoTitle}
+                  </Text>
+                  <View style={styles.modalTimeRow}>
+                    <Ionicons name="time-outline" size={13} color="#8B8B8B" />
+                    <Text style={styles.modalTimeText}>{duration > 0 ? formatTime(duration) : '--:--'} min watch</Text>
+                  </View>
+                </View>
+              </View>
+
+              {menuItems.map((item, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.modalOption}
+                  onPress={() => {
+                    if (item.onPress) {
+                      item.onPress();
+                    }
+                  }}
+                >
+                  <View style={styles.modalLeft}>
+                    <View style={styles.modalIconBox}>{item.icon}</View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.modalOptionTitle}>{item.title}</Text>
+                      <Text style={styles.modalOptionSubtitle}>{item.subtitle}</Text>
+                    </View>
+                  </View>
+                  <AntDesign name="right" size={14} color="#B4B4B4" />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -925,7 +898,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F4F5F7",
-    paddingVertical: height * 0.030
+    position: 'relative',
   },
   loadingContainer: {
     flex: 1,
@@ -952,20 +925,40 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
+  watermarkContainer: {
+    position: 'absolute',
+    top: 50,
+    right: 10,
+    zIndex: 999,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  watermarkText: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 10,
+    fontWeight: '500',
+  },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: STATUSBAR_HEIGHT + 8,
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
@@ -982,16 +975,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 8,
   },
   scrollContent: {
-    paddingBottom: 0,
+    paddingTop: STATUSBAR_HEIGHT + 70,
+    paddingBottom: 30,
   },
   navRow: {
     flexDirection: "row",
@@ -1014,37 +1008,26 @@ const styles = StyleSheet.create({
   },
   videoCard: {
     width: "100%",
+    aspectRatio: 16/9,
     backgroundColor: "#000",
     overflow: "hidden",
     position: 'relative',
   },
   video: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
     backgroundColor: '#000',
   },
   loadingOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.7)',
     zIndex: 2,
   },
   errorOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.8)',
@@ -1194,12 +1177,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     elevation: 6,
     shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
   },
   sectionCard: {
     backgroundColor: "#fff",
@@ -1209,12 +1189,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     elevation: 6,
     shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
   },
   title: {
     fontSize: 20,
@@ -1277,12 +1254,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     elevation: 6,
     shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
   },
   quizLeft: {
     flexDirection: "row",

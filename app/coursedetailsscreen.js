@@ -29,7 +29,6 @@ export default function CourseDetailsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Fixed Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Icon name="arrow-left" size={22} color="#1F2937" />
@@ -47,12 +46,10 @@ export default function CourseDetailsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Scrollable Content */}
       <ScrollView 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* VIDEO - Full Width */}
         <View style={styles.videoCard}>
           <Image
             source={{
@@ -74,7 +71,6 @@ export default function CourseDetailsScreen() {
           </View>
         </View>
 
-        {/* TITLE */}
         <View style={styles.content}>
           <Text style={styles.lessonTitle}>
             Calcium & Vitamin D Requirements During Pregnancy
@@ -88,7 +84,6 @@ export default function CourseDetailsScreen() {
             <Text style={styles.meta}>Dr. Greg Kuhle</Text>
           </View>
 
-          {/* TAGS */}
           <View style={styles.tags}>
             <View style={styles.tag}>
               <Text style={styles.tagText}>Micronutrients</Text>
@@ -104,7 +99,6 @@ export default function CourseDetailsScreen() {
             </View>
           </View>
 
-          {/* ABOUT */}
           <Text style={styles.sectionTitle}>About this lesson</Text>
 
           <Text style={styles.paragraph}>
@@ -115,7 +109,6 @@ export default function CourseDetailsScreen() {
             should understand before moving to the module quiz.
           </Text>
 
-          {/* OBJECTIVES */}
           <Text style={styles.sectionTitle}>What you will learn</Text>
 
           {objectives.map((item, index) => (
@@ -127,7 +120,6 @@ export default function CourseDetailsScreen() {
             </View>
           ))}
 
-          {/* MATERIAL */}
           <Text style={styles.sectionTitle}>Lesson materials</Text>
 
           <View style={styles.materialCard}>
@@ -150,7 +142,6 @@ export default function CourseDetailsScreen() {
             <Icon name="clock-outline" size={22} color="#0F766E" />
           </View>
 
-          {/* QUIZ */}
           <View style={styles.quizCard}>
             <View style={{ flex: 1 }}>
               <Text style={styles.quizTitle}>Module Quiz Available</Text>
@@ -163,8 +154,6 @@ export default function CourseDetailsScreen() {
               <Text style={styles.viewText}>View</Text>
             </TouchableOpacity>
           </View>
-
-          {/* NEXT LESSON */}
           <Text style={styles.nextLabel}>UP NEXT</Text>
 
           <TouchableOpacity style={styles.nextCard}>
@@ -182,8 +171,6 @@ export default function CourseDetailsScreen() {
           <View style={{ height: 90 }} />
         </View>
       </ScrollView>
-
-      {/* BOTTOM BUTTON */}
       <View style={styles.bottomBar}>
         <TouchableOpacity style={styles.completeBtn}>
           <Icon name="check-circle" size={22} color="#fff" />
@@ -202,7 +189,6 @@ const styles = StyleSheet.create({
 
   },
 
-  // Fixed Header Styles
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -248,10 +234,9 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 20,
+    paddingBottom: 30,
   },
 
-  /* ---------- VIDEO - Full Width ---------- */
   videoCard: {
     marginTop: 0,
     borderRadius: 0,
@@ -298,7 +283,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* ---------- CONTENT ---------- */
   content: {
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 18,
@@ -326,7 +310,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 
-  /* ---------- TAGS ---------- */
   tags: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -347,7 +330,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 
-  /* ---------- SECTION ---------- */
   sectionTitle: {
     fontSize: 18,
     fontWeight: "700",
@@ -362,7 +344,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  /* ---------- OBJECTIVES ---------- */
   objective: {
     flexDirection: "row",
     marginBottom: 16,
@@ -385,7 +366,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 
-  /* ---------- MATERIALS ---------- */
   materialCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -410,7 +390,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  /* ---------- QUIZ ---------- */
   quizCard: {
     marginTop: 20,
     backgroundColor: "#DDF8E8",
@@ -441,7 +420,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
 
-  /* ---------- NEXT ---------- */
   nextLabel: {
     marginTop: 26,
     color: "#9CA3AF",
@@ -473,7 +451,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  /* ---------- FOOTER ---------- */
   bottomBar: {
     position: "absolute",
     bottom: 0,
