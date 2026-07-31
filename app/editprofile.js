@@ -356,35 +356,59 @@ const EditProfileScreen = () => {
         }
     };
 
+    // const pickImage = async () => {
+    //     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    //     if (status !== "granted") {
+    //         Alert.alert("Permission required", "Please allow photo access");
+    //         return;
+    //     }
+
+    //     const result = await ImagePicker.launchImageLibraryAsync({
+    //         mediaTypes: ImagePicker.MediaTypeOptions.Images,
+    //         allowsEditing: true,
+    //         aspect: [1, 1],
+    //         quality: 0.5, 
+    //         base64: true, 
+    //     });
+
+    //     if (!result.canceled) {
+    //         const asset = result.assets[0];
+
+    //         const dataUrl = `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`;
+
+    //         setProfileImage({
+    //             uri: asset.uri,
+    //             dataUrl: dataUrl,
+    //             base64: asset.base64 
+    //         });
+    //         setImageChanged(true);
+    //     }
+    // };
+
     const pickImage = async () => {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.5,
+    base64: true,
+  });
 
-        if (status !== "granted") {
-            Alert.alert("Permission required", "Please allow photo access");
-            return;
-        }
+  if (!result.canceled) {
+    const asset = result.assets[0];
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
-            allowsEditing: true,
-            aspect: [1, 1],
-            quality: 0.5, 
-            base64: true, 
-        });
+    const dataUrl = `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`;
 
-        if (!result.canceled) {
-            const asset = result.assets[0];
+    setProfileImage({
+      uri: asset.uri,
+      dataUrl,
+      base64: asset.base64,
+    });
 
-            const dataUrl = `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`;
-
-            setProfileImage({
-                uri: asset.uri,
-                dataUrl: dataUrl,
-                base64: asset.base64 
-            });
-            setImageChanged(true);
-        }
-    };
+    setImageChanged(true);
+  }
+};
 
     const genders = ["Male", "Female", "Other", "Prefer not to say"];
 

@@ -24,7 +24,6 @@ import { updateVideoProgress } from "../apis/api";
 const { width, height } = Dimensions.get('window');
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
-// Helper function to format time
 const formatTime = (seconds) => {
   if (!seconds || isNaN(seconds)) return '00:00';
   const mins = Math.floor(seconds / 60);
@@ -32,7 +31,6 @@ const formatTime = (seconds) => {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-// Helper function to get file type
 const getFileType = (url) => {
   if (!url) return null;
   const extension = url.split('.').pop()?.toLowerCase();
@@ -48,7 +46,6 @@ export default function ResourceDetailScreen() {
   const params = useLocalSearchParams();
   const videoRef = useRef(null);
 
-  // State
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingVideo, setIsLoadingVideo] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -64,7 +61,6 @@ export default function ResourceDetailScreen() {
   const [documentError, setDocumentError] = useState(null);
   const [pdfBase64, setPdfBase64] = useState(null);
 
-  // Get resource data from params
   const resourceId = params.resourceId;
   const resourceTitle = params.resourceTitle || 'Resource';
   const resourceType = params.resourceType || 'Video';
@@ -85,7 +81,6 @@ export default function ResourceDetailScreen() {
   const transcript = params.transcript || '';
   const created_at = params.created_at || '';
 
-  // Determine file type
   const fileType = getFileType(resourceUrl);
   const isVideo = resourceType === 'Video' || resourceType === 'video' || fileType === 'video';
   const isDocument = ['pdf', 'word'].includes(fileType);
@@ -93,14 +88,12 @@ export default function ResourceDetailScreen() {
   const isWord = fileType === 'word';
   const actualVideoId = isVideo ? resourceId : null;
 
-  // Set initial progress from params
   useEffect(() => {
     if (progressPercentage > 0) {
       setProgress(progressPercentage);
     }
   }, [progressPercentage]);
 
-  // Initialize video and resume position
   useEffect(() => {
     if (videoRef.current && resumePosition > 0 && !videoError && progressPercentage < 100) {
       setTimeout(() => {
@@ -109,7 +102,6 @@ export default function ResourceDetailScreen() {
     }
   }, [videoRef.current, resumePosition, videoError, progressPercentage]);
 
-  // Auto-play video when screen loads
   useEffect(() => {
     if (!isVideo || videoError || !resourceUrl) return;
 
@@ -236,7 +228,6 @@ export default function ResourceDetailScreen() {
     }
   };
 
-  // Open document viewer - View Only, No Download
   const handleOpenDocument = async () => {
     if (!resourceUrl) return;
 
@@ -245,12 +236,9 @@ export default function ResourceDetailScreen() {
     setDocumentError(null);
 
     try {
-      // For PDF, use Google PDF Viewer (No download option)
       if (isPdf) {
-        // This will render in WebView
         setDocumentLoading(false);
       } else if (isWord) {
-        // For Word documents
         setDocumentLoading(false);
       }
     } catch (error) {
@@ -286,7 +274,6 @@ export default function ResourceDetailScreen() {
 
   const typeColors = getTypeColor();
 
-  // Render document viewer content based on type
   const renderDocumentContent = () => {
     if (documentLoading) {
       return (
@@ -312,12 +299,10 @@ export default function ResourceDetailScreen() {
       );
     }
 
-    // For PDF - Use Google PDF Viewer in WebView (No Download)
     if (isPdf) {
       const pdfUrl = encodeURIComponent(resourceUrl);
       const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${pdfUrl}`;
       
-      // HTML with security measures
       const htmlContent = `
         <!DOCTYPE html>
         <html>
@@ -389,22 +374,18 @@ export default function ResourceDetailScreen() {
             domStorageEnabled={true}
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
-            // Disable zoom and gestures
             scrollEnabled={true}
             bounces={false}
             overScrollMode="never"
-            // Security: Prevent file access
             allowFileAccess={false}
             allowFileAccessFromFileURLs={false}
             allowUniversalAccessFromFileURLs={false}
           />
-          {/* Security Overlay to prevent screenshots */}
           <View style={styles.securityOverlay} pointerEvents="none" />
         </View>
       );
     }
 
-    // For Word documents - Show preview with Google Docs Viewer
     if (isWord) {
       const docUrl = encodeURIComponent(resourceUrl);
       const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${docUrl}`;

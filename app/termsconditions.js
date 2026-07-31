@@ -61,7 +61,6 @@ const TermsConditionsScreen = () => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* Header - Centered */}
           <View style={styles.fixedHeader}>
             <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
               <Ionicons name="arrow-back" size={24} color="#111" />
@@ -84,7 +83,6 @@ const TermsConditionsScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Header - Centered */}
         <View style={styles.fixedHeader}>
           <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#111" />
