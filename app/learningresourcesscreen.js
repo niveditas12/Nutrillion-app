@@ -9,24 +9,44 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import Icon from "react-native-vector-icons/Feather";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { getMyResources } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 
 const { width, height } = Dimensions.get('window');
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();  
+// ============================================
+// FILTER MODAL COMPONENT - FIXED
+// ============================================
 
-// ============================================
-// FILTER MODAL COMPONENT
-// ============================================
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
+
 const FilterModal = ({ visible, onClose, onApply, initialFilters, onSortChange, initialSort }) => {
   const [resourceType, setResourceType] = useState(initialFilters?.resourceType || "All Types");
   const [category, setCategory] = useState(initialFilters?.category || "All Categories");
@@ -34,28 +54,15 @@ const FilterModal = ({ visible, onClose, onApply, initialFilters, onSortChange, 
 
   const resourceTypes = [
     "All Types",
-    "ebook",
-    "video",
-    "article",
-    "guide",
-    "template",
-    "tool",
-    "course",
-    "other",
-    "attachment",
-    "infographic",
-    "checklist",
-    "research"
+    "ebook", "video", "article", "guide", "template",
+    "tool", "course", "other", "attachment", "infographic",
+    "checklist", "research"
   ];
 
   const categories = [
     "All Categories",
-    "Nutrition Science",
-    "Gut Health",
-    "Sports Nutrition",
-    "Wellness",
-    "Clinical Nutrition",
-    "General"
+    "Nutrition Science", "Gut Health", "Sports Nutrition",
+    "Wellness", "Clinical Nutrition", "General"
   ];
 
   const sortOptions = [
@@ -99,8 +106,20 @@ const FilterModal = ({ visible, onClose, onApply, initialFilters, onSortChange, 
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
+        {/* Backdrop - Click anywhere outside to close */}
+        <TouchableOpacity 
+          style={styles.modalBackdrop} 
+          activeOpacity={1} 
+          onPress={onClose}
+        />
+        
         <View style={styles.modalContainer}>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.modalDragHandle} />
+          
+          <ScrollView 
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.modalScrollContent}
+          >
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Filter & Sort</Text>
               <TouchableOpacity onPress={handleReset}>
@@ -157,6 +176,8 @@ const FilterModal = ({ visible, onClose, onApply, initialFilters, onSortChange, 
                 />
               ))}
             </View>
+
+            <View style={{ height: 20 }} />
           </ScrollView>
 
           <TouchableOpacity style={styles.modalButton} onPress={handleApply}>
@@ -702,38 +723,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F5F6F8",
   },
-container: {
+  container: {
     flex: 1,
     backgroundColor: "#F5F6F8",
-    position: 'relative', 
-},
-  
-  fixedHeader: {
-    position: 'absolute', 
+    position: 'relative',
+  },
+   fixedHeader: {
+    position: 'absolute',
     top: 0,
-    left: 0, 
-    right: 0, 
-    zIndex: 10, 
+    left: 0,
+    right: 0,
+    zIndex: 10,
     backgroundColor: "#FFF",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 12,
-    height: STATUSBAR_HEIGHT + 50,
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-},
-  
-backButton: {
-    width: 34, 
-    height: 34, 
-    borderRadius: 17, 
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
+  },
+  backButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-},
+  },
   headerTitle: {
     fontSize: 18,
     fontWeight: "700",
@@ -744,27 +768,20 @@ backButton: {
   headerRight: {
     flexDirection: "row",
   },
- iconButton: {
-    width: 34, 
-    height: 34, 
-    borderRadius: 17, 
+  iconButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 8,
-},
-  
+  },
   scrollView: {
     flex: 1,
     backgroundColor: "#F5F6F8",
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 60, 
-    paddingBottom: 30,
-},
-  
+ 
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1050,23 +1067,48 @@ backButton: {
   bottomSpacer: {
     height: 20,
   },
+
+  // ============================================
+  // MODAL STYLES - FIXED
+  // ============================================
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,.35)",
-    justifyContent: "flex-end",
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  modalBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   modalContainer: {
     backgroundColor: "#fff",
     borderTopLeftRadius: 25,
     borderTopRightRadius: 25,
     padding: 20,
-    maxHeight: "92%",
+    paddingBottom: 30,
+    maxHeight: "85%",
+    position: 'relative',
+    zIndex: 10,
+  },
+  modalDragHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#D1D5DB',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  modalScrollContent: {
+    paddingBottom: 10,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 0,
   },
   modalTitle: {
     fontSize: 22,
@@ -1148,6 +1190,7 @@ backButton: {
     justifyContent: "center",
     alignItems: "center",
     marginTop: 15,
+    marginBottom: 22,
   },
   modalButtonText: {
     color: "#fff",

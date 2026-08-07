@@ -22,6 +22,23 @@ import BottomNavigator from "../components/BottomNavigator";
 const { height } = Dimensions.get("window");
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
 export default function HydrationSettingsScreen() {
   const router = useRouter();
   
@@ -571,12 +588,17 @@ header: {
     alignItems: "center",
     justifyContent: "space-between", 
     paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-},
+  },
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
+    paddingHorizontal: 16,
+  },
  backButton: {
     width: 34, 
     height: 34, 
@@ -607,11 +629,7 @@ header: {
     fontWeight: "700",
     fontSize: 15,
   },
-  scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 58,
-    paddingBottom: 30,
-    paddingHorizontal: 16,
-},
+ 
   sectionTitle: {
     fontSize: 11,
     color: "#9AA5AE",

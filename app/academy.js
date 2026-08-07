@@ -12,10 +12,14 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();  
 
 const AcademyScreen = () => {
     const router = useRouter();
@@ -159,10 +163,11 @@ const styles = StyleSheet.create({
         zIndex: 100,
         backgroundColor: "#FFF",
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 80, // Same as HomeScreen
         paddingBottom: 12, // Same as HomeScreen
         borderBottomWidth: 0,
         borderBottomColor: 'transparent',
+          paddingTop: STATUSBAR_HEIGHT + 8,  // ✅ Dynamic
+  height: HEADER_HEIGHT, 
     },
     fixedHeaderShadow: {
         borderBottomWidth: 1,
@@ -211,8 +216,9 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: 200,
     paddingBottom: 30,
+      paddingTop: SCROLL_TOP_PADDING,    // ✅ Dynamic
+
     },
     sectionTitle: {
         fontSize: 16,

@@ -10,20 +10,40 @@ import {
     RefreshControl,
     SafeAreaView,
     ScrollView,
-    StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
     View
 } from "react-native";
 import { getAppointments } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 import { useToast } from "../components/contexts/ToastContext";
 
+
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
+
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
-
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();   
 const MyAppoinmentsScreen = () => {
     const router = useRouter();
     const { showToast } = useToast();
@@ -550,21 +570,25 @@ const styles = StyleSheet.create({
         backgroundColor: "#F8F9FB",
         position: 'relative', 
     },
-    fixedHeader: {
+     fixedHeader: {
         position: 'absolute', 
         top: 0, 
         left: 0, 
         right: 0, 
         zIndex: 10,
-        height: STATUSBAR_HEIGHT + 50, 
-        paddingTop: STATUSBAR_HEIGHT + 8, 
+        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
         paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
         backgroundColor: "#F8F9FB",
-        borderBottomWidth: 1,
         borderBottomColor: "#F0F0F0",
+    },
+    
+    scrollContent: {
+        paddingHorizontal: HORIZONTAL_PADDING,
+        paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+        paddingBottom: 30,
     },
 
     headerTitle: {
@@ -581,11 +605,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#F8F9FB",
     },
 
-    scrollContent: {
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: STATUSBAR_HEIGHT + 58, 
-    paddingBottom: 30,
-    },
+   
     tabsContainer: {
         flexDirection: "row",
         justifyContent: "space-between",

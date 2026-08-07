@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -11,13 +11,13 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { getNotifications, getUnreadCount, getUserDashboard, markAllNotificationsAsRead, markNotificationAsRead } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import { getUserData } from "../apis/storageService";
 import BottomNavigator from "../components/BottomNavigator";
 import { useToast } from "../components/contexts/ToastContext";
@@ -26,11 +26,25 @@ import WaterFloatingButton from "./waterfloatingbutton";
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
+const STATUSBAR_HEIGHT = getStatusBarHeight();
+const SCROLL_TOP_PADDING = getScrollTopPadding();
+const HEADER_HEIGHT = getHeaderHeight();
 
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' 
-  ? 44  
-  : StatusBar.currentHeight || 30;
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
 
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 0)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+return 60;  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
 const HomeScreen = () => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -40,13 +54,97 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [imageErrors, setImageErrors] = useState({});
 
-  // Notification states
+  // ✅ Notification states
   const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [notificationLoading, setNotificationLoading] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
+  
+  // ✅ NEW: Track if notifications are already loaded
+  const isNotificationLoaded = useRef(false);
+  const isRefreshingNotifications = useRef(false);
 
+  // ============ LOAD DATA - SIRF EK BAAR ============
+  useEffect(() => {
+    const loadInitialData = async () => {
+      await loadUserData();
+      await fetchDashboardData();
+      await fetchUnreadCount();
+      await fetchNotifications(); // ✅ Sirf ek baar
+    };
+    
+    loadInitialData();
+  }, []); // ✅ Empty array - sirf mount pe
+
+  // ============ NOTIFICATION FUNCTIONS ============
+  
+  // ✅ 1. Fetch notifications - sirf ek baar
+  const fetchNotifications = async () => {
+    if (isNotificationLoaded.current) return; // ✅ Already loaded, skip
+    
+    try {
+      const response = await getNotifications(0);
+      if (response && response.success) {
+        setNotifications(response.data?.notifications || []);
+        const count = response.data?.unread_count || 0;
+        setUnreadCount(count);
+        isNotificationLoaded.current = true; // ✅ Mark as loaded
+      }
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  };
+
+  // ✅ 2. Silent refresh - background mein (no loading state)
+  const refreshNotificationsSilently = async () => {
+    if (isRefreshingNotifications.current) return; // ✅ Prevent multiple calls
+    
+    isRefreshingNotifications.current = true;
+    try {
+      const response = await getNotifications(0);
+      if (response && response.success) {
+        setNotifications(response.data?.notifications || []);
+        const count = response.data?.unread_count || 0;
+        setUnreadCount(count);
+      }
+    } catch (error) {
+      console.error("Error refreshing notifications:", error);
+    } finally {
+      isRefreshingNotifications.current = false;
+    }
+  };
+
+  // ✅ 3. Fetch unread count - lightweight
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await getUnreadCount();
+      if (response && response.success) {
+        const count = response.data?.count || response.count || 0;
+        setUnreadCount(count);
+      }
+    } catch (error) {
+      console.error("Error fetching unread count:", error);
+      setUnreadCount(0);
+    }
+  };
+
+  // ============ OPEN NOTIFICATION MODAL - SMOOTH ============
+  const openNotificationModal = () => {
+    setShowNotificationModal(true); // ✅ Instant open - no API call
+  };
+
+  // ============ useFocusEffect - SIRF UNREAD COUNT, NO DOUBLE CALL ============
+  useFocusEffect(
+    useCallback(() => {
+      // ✅ Sirf dashboard refresh (lightweight)
+      loadUserData();
+      fetchDashboardData();
+      fetchUnreadCount(); // ✅ Sirf unread count refresh
+      // ✅ NOTIFICATIONS SIRF BACKGROUND MEIN REFRESH (no double call)
+      refreshNotificationsSilently();
+    }, [])
+  );
+
+  // ============ OTHER FUNCTIONS ============
   const loadUserData = async () => {
     try {
       const data = await getUserData();
@@ -77,44 +175,18 @@ const HomeScreen = () => {
     }
   };
 
-  // Fetch unread count on mount
-  useEffect(() => {
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchDashboardData();
     fetchUnreadCount();
+    refreshNotificationsSilently();
   }, []);
-
-  const fetchUnreadCount = async () => {
-    try {
-      const response = await getUnreadCount();
-      if (response && response.success) {
-        const count = response.data?.count || response.count || 0;
-        setUnreadCount(count);
-      }
-    } catch (error) {
-      console.error("Error fetching unread count:", error);
-      setUnreadCount(0);
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      setNotificationLoading(true);
-      const response = await getNotifications(0);
-      if (response && response.success) {
-        setNotifications(response.data?.notifications || []);
-        const count = response.data?.unread_count || 0;
-        setUnreadCount(count);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
-      setNotificationLoading(false);
-    }
-  };
 
   const handleNotificationClick = async (item) => {
     if (!item.read_at) {
       try {
         await markNotificationAsRead(item.id);
+        // ✅ Remove from list instantly
         setNotifications(prev => prev.filter(n => n.id !== item.id));
         const newCount = Math.max(0, unreadCount - 1);
         setUnreadCount(newCount);
@@ -122,7 +194,7 @@ const HomeScreen = () => {
         console.error("Error marking notification as read:", error);
       }
     }
-    closeNotificationModal();
+    setShowNotificationModal(false);
   };
 
   const handleMarkAllRead = async () => {
@@ -135,19 +207,6 @@ const HomeScreen = () => {
       console.error("Error marking all as read:", error);
       showToast("Failed to mark all as read", "error");
     }
-  };
-
-  const openNotificationModal = () => {
-    setShowNotificationModal(true);
-    fetchNotifications();
-  };
-
-  const closeNotificationModal = () => {
-    setIsClosing(true);
-    setTimeout(() => {
-      setIsClosing(false);
-      setShowNotificationModal(false);
-    }, 300);
   };
 
   const getIconForType = (type) => {
@@ -180,20 +239,6 @@ const HomeScreen = () => {
     if (diffMonths < 12) return `${diffMonths}mo ago`;
     return `${diffYears}y ago`;
   };
-
-  useFocusEffect(
-    useCallback(() => {
-      loadUserData();
-      fetchDashboardData();
-      fetchUnreadCount();
-    }, [])
-  );
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchDashboardData();
-    fetchUnreadCount();
-  }, []);
 
   const formatName = (name) => {
     if (!name) return "Guest";
@@ -334,97 +379,83 @@ const HomeScreen = () => {
   const showAppointments = appointments.length > 0;
   const showDietPlan = dietPlan !== null;
 
-  const NotificationModal = () => (
-    <Modal
-      visible={showNotificationModal && !isClosing}
-      transparent
-      animationType="slide"
-      onRequestClose={closeNotificationModal}
-    >
-      <View style={styles.modalOverlay}>
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={closeNotificationModal} />
-        
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHandle} />
-          
-          {/* Header */}
-          <View style={styles.modalHeader}>
-            <View style={styles.modalHeaderLeft}>
-              <Ionicons name="notifications-outline" size={20} color="#15803D" />
-              <Text style={styles.modalHeaderTitle}>Notifications</Text>
-              {unreadCount > 0 && (
-                <View style={styles.modalBadge}>
-                  <Text style={styles.modalBadgeText}>{unreadCount} new</Text>
-                </View>
-              )}
-            </View>
+  // ✅ Notification Modal - Smooth Open
+  const NotificationModal = () => {
+    if (!showNotificationModal) return null;
+
+    return (
+      <Modal
+        visible={showNotificationModal}
+        transparent={false}
+        animationType="slide"
+        onRequestClose={() => setShowNotificationModal(false)}
+      >
+        <SafeAreaView style={styles.fullScreenModal}>
+          <View style={styles.fullScreenHeader}>
+            <TouchableOpacity 
+              onPress={() => setShowNotificationModal(false)}
+              style={styles.fullScreenBackButton}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="arrow-back" size={24} color="#1F2937" />
+            </TouchableOpacity>
+            
+            <Text style={styles.fullScreenHeaderTitle}>Notifications</Text>
+            
             {unreadCount > 0 && (
               <TouchableOpacity onPress={handleMarkAllRead}>
-                <Text style={styles.modalMarkAllText}>Mark all as read</Text>
+                <Text style={styles.fullScreenMarkAllText}>Mark all read</Text>
               </TouchableOpacity>
             )}
           </View>
 
-          {/* Content */}
-          <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
-            {notificationLoading ? (
-              <View style={styles.modalLoadingContainer}>
-                <ActivityIndicator size="large" color="#15803D" />
-                <Text style={styles.modalLoadingText}>Loading notifications...</Text>
-              </View>
-            ) : notifications.length === 0 ? (
-              <View style={styles.modalEmptyContainer}>
-                <Ionicons name="notifications-off-outline" size={48} color="#D1D5DB" />
-                <Text style={styles.modalEmptyTitle}>No unread notifications</Text>
-                <Text style={styles.modalEmptySubText}>You're all caught up!</Text>
+          <ScrollView 
+            style={styles.fullScreenContent} 
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.fullScreenContentContainer}
+          >
+            {notifications.length === 0 ? (
+              <View style={styles.fullScreenEmptyContainer}>
+                <Ionicons name="notifications-off-outline" size={64} color="#D1D5DB" />
+                <Text style={styles.fullScreenEmptyTitle}>No notifications</Text>
+                <Text style={styles.fullScreenEmptySubText}>You're all caught up!</Text>
               </View>
             ) : (
               notifications.map((item) => (
                 <TouchableOpacity
                   key={item.id}
-                  style={styles.modalNotificationItem}
+                  style={styles.fullScreenNotificationItem}
                   onPress={() => handleNotificationClick(item)}
                   activeOpacity={0.7}
                 >
-                  <View style={styles.modalIconContainer}>
+                  <View style={styles.fullScreenIconContainer}>
                     {getIconForType(item.type)}
                   </View>
 
-                  <View style={styles.modalItemContent}>
-                    <View style={styles.modalTitleRow}>
-                      <Text style={styles.modalItemTitle} numberOfLines={1}>
+                  <View style={styles.fullScreenItemContent}>
+                    <View style={styles.fullScreenTitleRow}>
+                      <Text style={styles.fullScreenItemTitle} numberOfLines={1}>
                         {item.title}
                       </Text>
-                      <View style={styles.modalUnreadDot} />
+                      {!item.read_at && <View style={styles.fullScreenUnreadDot} />}
                     </View>
                     {item.description && (
-                      <Text style={styles.modalItemDesc} numberOfLines={2}>
+                      <Text style={styles.fullScreenItemDesc} numberOfLines={2}>
                         {item.description}
                       </Text>
                     )}
-                    <Text style={styles.modalItemTime}>{getTimeAgo(item.createdAt)}</Text>
-                    <View style={styles.modalUnreadBadge}>
-                      <Text style={styles.modalUnreadBadgeText}>Unread</Text>
-                    </View>
+                    <Text style={styles.fullScreenItemTime}>{getTimeAgo(item.createdAt)}</Text>
                   </View>
                 </TouchableOpacity>
               ))
             )}
           </ScrollView>
+        </SafeAreaView>
+      </Modal>
+    );
+  };
 
-          {/* Footer */}
-          {notifications.length > 0 && (
-            <View style={styles.modalFooter}>
-              <TouchableOpacity onPress={closeNotificationModal}>
-                <Text style={styles.modalCloseText}>Close</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
-
+  // ============ SECTION COMPONENTS (same as before) ============
   const DietPlanSection = () => {
     if (!dietPlan) return null;
     
@@ -784,10 +815,10 @@ const HomeScreen = () => {
           </View>
         </View>
 
-     <ScrollView
-  style={styles.scrollView}  
-  contentContainerStyle={styles.scrollContent}
-  showsVerticalScrollIndicator={false}
+        <ScrollView
+          style={styles.scrollView}  
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -913,15 +944,15 @@ const styles = StyleSheet.create({
     zIndex: 10,
     backgroundColor: "#FFF",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+   
     paddingBottom: 12,
     borderBottomColor: "#F0F0F0",
-    height: STATUSBAR_HEIGHT + 50, 
   },
- scrollView: {
-  flex: 1,
-  backgroundColor: "#FFF",
-}, 
+  scrollView: {
+    flex: 1,
+    backgroundColor: "#FFF",
+  }, 
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -968,10 +999,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#24b180",
   },
- scrollContent: {
+  scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
     paddingBottom: 30,
   },
   loadingContainer: {
@@ -1247,26 +1278,26 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     lineHeight: 18,
   },
-circleTop: {
-  position: "absolute",
-  width: 180,
-  height: 180,
-  borderRadius: 90,
-  backgroundColor: "rgba(255,255,255,0.08)",
-  top: -40,
-  right: -70,
-  pointerEvents: 'none', // Add this
-},
-circleBottom: {
-  position: "absolute",
-  width: 140,
-  height: 140,
-  borderRadius: 70,
-  backgroundColor: "rgba(255,255,255,0.08)",
-  bottom: -50,
-  right: 30,
-  pointerEvents: 'none', // Add this
-},
+  circleTop: {
+    position: "absolute",
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    top: -40,
+    right: -70,
+    pointerEvents: 'none',
+  },
+  circleBottom: {
+    position: "absolute",
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    bottom: -50,
+    right: 30,
+    pointerEvents: 'none',
+  },
   quickActionsContainer: {
     marginBottom: 16,
   },
@@ -1568,107 +1599,81 @@ circleBottom: {
     borderRadius: 8,
     backgroundColor: "#F2F2F2",
   },
-  // Notification Modal Styles
-  modalOverlay: {
+
+  // ✅ Full Screen Notification Styles
+  fullScreenModal: {
     flex: 1,
-    justifyContent: 'flex-end',
+    backgroundColor: '#F8FAFC',
   },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-  },
-  modalContainer: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: '80%',
-    paddingBottom: 20,
-  },
-  modalHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#D1D5DB',
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginTop: 10,
-    marginBottom: 16,
-  },
-  modalHeader: {
+  fullScreenHeader: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'ios' ? 30 : 30,
+    paddingBottom: 14,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F0F0F0',
   },
-  modalHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  fullScreenBackButton: {
+    padding: 4,
   },
-  modalHeaderTitle: {
+  fullScreenHeaderTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#1F2937',
+    flex: 1,
+    textAlign: 'center',
   },
-  modalBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-  },
-  modalBadgeText: {
-    fontSize: 11,
-    color: '#15803D',
-    fontWeight: '600',
-  },
-  modalMarkAllText: {
+  fullScreenMarkAllText: {
     fontSize: 13,
     color: '#15803D',
     fontWeight: '500',
+    padding: 4,
   },
-  modalContent: {
+  fullScreenContent: {
     flex: 1,
     paddingHorizontal: 16,
+    paddingTop: 8,
   },
-  modalLoadingContainer: {
-    paddingVertical: 40,
+  fullScreenContentContainer: {
+    paddingBottom: 30,
+  },
+  fullScreenEmptyContainer: {
+    paddingVertical: 80,
     alignItems: 'center',
   },
-  modalLoadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#6B7280',
-  },
-  modalEmptyContainer: {
-    paddingVertical: 50,
-    alignItems: 'center',
-  },
-  modalEmptyTitle: {
+  fullScreenEmptyTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#1F2937',
     marginTop: 12,
   },
-  modalEmptySubText: {
+  fullScreenEmptySubText: {
     fontSize: 14,
     color: '#6B7280',
     marginTop: 4,
   },
-  modalNotificationItem: {
+  fullScreenNotificationItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    paddingHorizontal: 12,
     gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  modalIconContainer: {
+  fullScreenIconContainer: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -1677,61 +1682,36 @@ circleBottom: {
     alignItems: 'center',
     flexShrink: 0,
   },
-  modalItemContent: {
+  fullScreenItemContent: {
     flex: 1,
   },
-  modalTitleRow: {
+  fullScreenTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  modalItemTitle: {
+  fullScreenItemTitle: {
     fontSize: 14,
     fontWeight: '600',
     color: '#1F2937',
     flex: 1,
   },
-  modalUnreadDot: {
+  fullScreenUnreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: '#15803D',
     flexShrink: 0,
   },
-  modalItemDesc: {
+  fullScreenItemDesc: {
     fontSize: 13,
     color: '#6B7280',
     marginTop: 2,
     lineHeight: 18,
   },
-  modalItemTime: {
+  fullScreenItemTime: {
     fontSize: 12,
     color: '#9CA3AF',
     marginTop: 4,
-  },
-  modalUnreadBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    alignSelf: 'flex-start',
-    marginTop: 4,
-  },
-  modalUnreadBadgeText: {
-    fontSize: 10,
-    color: '#15803D',
-    fontWeight: '600',
-  },
-  modalFooter: {
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    paddingTop: 12,
-    alignItems: 'center',
-  },
-  modalCloseText: {
-    fontSize: 14,
-    color: '#15803D',
-    fontWeight: '500',
-    paddingVertical: 8,
   },
 });

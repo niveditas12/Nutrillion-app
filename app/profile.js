@@ -1,7 +1,7 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Dimensions, Platform, StatusBar } from "react-native";
+import { Dimensions, Platform } from "react-native";
 
 import {
   ActivityIndicator,
@@ -14,6 +14,7 @@ import {
   View
 } from "react-native";
 import { getUserProfile } from "../apis/api";
+import { getHeaderHeight, getStatusBarHeight } from "../apis/statusBar";
 import { clearAuthData } from "../apis/storageService";
 import BottomNavigator from "../components/BottomNavigator";
 import { useToast } from "../components/contexts/ToastContext";
@@ -21,9 +22,27 @@ import { useToast } from "../components/contexts/ToastContext";
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
-  const STATUSBAR_HEIGHT = Platform.OS === 'ios'
-    ? 44
-    : StatusBar.currentHeight || 30;
+// ✅ SAHI: Pehle STATUSBAR_HEIGHT define karein
+const STATUSBAR_HEIGHT = getStatusBarHeight(); // iPhone: 44, Android: 30
+const HEADER_HEIGHT = getHeaderHeight();
+
+// ✅ Platform-specific header paddingTop
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return STATUSBAR_HEIGHT + 10; // iPhone: 44 + 10 = 54px
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~30 + 70 = ~100px
+  }
+};
 
 const ProfileScreen = () => {
   const router = useRouter();
@@ -33,8 +52,6 @@ const ProfileScreen = () => {
   const [imageError, setImageError] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-
-
 
   const fetchProfileData = async () => {
     try {
@@ -72,11 +89,8 @@ const ProfileScreen = () => {
   const handleLogout = async () => {
     try {
       setLogoutLoading(true);
-
       await clearAuthData();
-
       showToast("Logged out successfully", "success");
-
       router.replace("/login");
     } catch (error) {
       console.error("Logout Error:", error);
@@ -97,9 +111,7 @@ const ProfileScreen = () => {
       '#9C27B0', '#E91E63', '#00BCD4', '#4CAF50',
       '#FF9800', '#795548', '#607D8B', '#9E9E9E'
     ];
-
     if (!name) return colors[0];
-
     const index = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
     return colors[index];
   };
@@ -123,18 +135,14 @@ const ProfileScreen = () => {
 
   const calculateAge = (dateOfBirth) => {
     if (!dateOfBirth) return null;
-
     try {
       const birthDate = new Date(dateOfBirth);
       const today = new Date();
-
       let age = today.getFullYear() - birthDate.getFullYear();
       const monthDiff = today.getMonth() - birthDate.getMonth();
-
       if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
         age--;
       }
-
       return age;
     } catch (error) {
       return null;
@@ -167,9 +175,8 @@ const ProfileScreen = () => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* ✅ Header bhi dikhao loading mein */}
-          <View style={styles.fixedHeader}>
-            <Text style={styles.myprofile}>My Profile</Text>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>My Profile</Text>
           </View>
           <View style={[styles.loadingContainer, { paddingTop: 100 }]}>
             <ActivityIndicator size="large" color="#18B58A" />
@@ -184,8 +191,8 @@ const ProfileScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <View style={styles.fixedHeader}>
-          <Text style={styles.myprofile}>My Profile</Text>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>My Profile</Text>
         </View>
 
         <ScrollView
@@ -209,10 +216,7 @@ const ProfileScreen = () => {
             </View>
 
             <Text style={styles.name}>{formattedName}</Text>
-
-            <Text style={styles.ageGenderText}>
-              {getAgeGenderText()}
-            </Text>
+            <Text style={styles.ageGenderText}>{getAgeGenderText()}</Text>
 
             <TouchableOpacity
               style={styles.editBtn}
@@ -223,9 +227,7 @@ const ProfileScreen = () => {
           </View>
 
           <Text style={styles.sectionTitle}>EDIT PROFILE</Text>
-
           <View style={styles.listCard}>
-
             <ProfileItem
               icon={<Ionicons name="person-outline" size={22} color="#18B58A" />}
               title="Personal Info"
@@ -251,11 +253,9 @@ const ProfileScreen = () => {
               title="Health Goals"
               onPress={() => router.push("/healthgoal")}
             />
-
           </View>
 
           <Text style={styles.sectionTitle}>HEALTH & WELLNESS</Text>
-
           <View style={styles.listCard}>
             <ProfileItem
               icon={<Ionicons name="calendar-outline" size={22} color="#18B58A" />}
@@ -275,26 +275,22 @@ const ProfileScreen = () => {
           </View>
 
           <Text style={styles.sectionTitle}>ACCOUNT & SETTINGS</Text>
-
           <View style={styles.listCard}>
             <ProfileItem
               icon={<Ionicons name="cart-outline" size={22} color="#18B58A" />}
               title="My Purchases / Plans"
               onPress={() => router.push("/purchase")}
             />
-
             <ProfileItem
               icon={<MaterialIcons name="payment" size={22} color="#18B58A" />}
               title="Payment History"
               onPress={() => router.push("/paymenthistory")}
             />
-
             <ProfileItem
               icon={<MaterialIcons name="support-agent" size={22} color="#18B58A" />}
               title="Help & Support"
               onPress={() => router.push("/helpsupport")}
             />
-
             <ProfileItem
               icon={<Ionicons name="document-text-outline" size={22} color="#18B58A" />}
               title="Terms & Conditions"
@@ -313,19 +309,16 @@ const ProfileScreen = () => {
               <Text style={styles.logoutText}>Log Out</Text>
             )}
           </TouchableOpacity>
-
         </ScrollView>
 
         <BottomNavigator />
       </View>
+
       {showLogoutModal && (
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
             <Text style={styles.modalTitle}>Logout</Text>
-            <Text style={styles.modalText}>
-              Are you sure you want to log out?
-            </Text>
-
+            <Text style={styles.modalText}>Are you sure you want to log out?</Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity
                 style={styles.cancelBtn}
@@ -333,7 +326,6 @@ const ProfileScreen = () => {
               >
                 <Text style={styles.cancelText}>No</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={styles.confirmBtn}
                 onPress={() => {
@@ -361,32 +353,33 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
-    position: 'relative', 
+    position: 'relative',
   },
-  fixedHeader: {
-    position: "absolute",
+  header: {
+    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     zIndex: 10,
-    backgroundColor: "#FFF",
-    justifyContent: "center",
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8,
-    height: STATUSBAR_HEIGHT + 48,
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 15,
+    backgroundColor: "#FFF",
+    borderBottomColor: '#F0F0F0',
   },
-
-  myprofile: {
+  headerTitle: {
     fontSize: 24,
     fontWeight: "700",
     color: "#111",
-    textAlign: "center", width: '100%', 
+    textAlign: "center",
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 56,
+    paddingTop: getScrollPaddingTop(),
     paddingBottom: 30,
   },
   loadingContainer: {

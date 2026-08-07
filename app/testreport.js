@@ -1,27 +1,45 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as FileSystem from 'expo-file-system/legacy';
 import { useRouter } from "expo-router";
-import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Dimensions,
+  Linking,
   Platform,
   SafeAreaView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View
 } from "react-native";
 import { getMyTestReports } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();     
+
+  const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
 
 const TestsReportsScreen = () => {
   const router = useRouter();
@@ -29,6 +47,8 @@ const TestsReportsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
+
+
 
   useEffect(() => {
     fetchTestReports();
@@ -52,47 +72,34 @@ const TestsReportsScreen = () => {
   };
 
   const handleViewReport = async (reportLink, reportId, reportTitle) => {
-    if (!reportLink) return;
+    if (!reportLink) {
+      Alert.alert("Info", "Report link is not available");
+      return;
+    }
 
     try {
       setDownloadingId(reportId);
 
+      // Clean the URL - remove duplicate slashes
       const cleanUrl = reportLink.replace(/([^:]\/)\/+/g, "$1");
-
-
-      const fileName = `${reportTitle.replace(/\s+/g, "_")}.pdf`;
-      const fileUri = FileSystem.documentDirectory + fileName;
-
-      const downloadRes = await FileSystem.downloadAsync(
-        cleanUrl,
-        fileUri
-      );
-
-      if (downloadRes.status !== 200) {
-        throw new Error("Download failed");
-      }
-
-      if (Platform.OS === "android") {
-        await Sharing.shareAsync(fileUri, {
-          mimeType: "application/pdf",
-          dialogTitle: "Open Report",
-        });
+      
+      // Open PDF in browser
+      const supported = await Linking.canOpenURL(cleanUrl);
+      
+      if (supported) {
+        await Linking.openURL(cleanUrl);
+        setReports(prev =>
+          prev.map(r =>
+            r.id === reportId ? { ...r, is_downloaded: true } : r
+          )
+        );
       } else {
-        await Sharing.shareAsync(fileUri, {
-          UTI: "com.adobe.pdf",
-          mimeType: "application/pdf",
-        });
+        Alert.alert("Error", "Cannot open the report link");
       }
-
-      setReports(prev =>
-        prev.map(r =>
-          r.id === reportId ? { ...r, is_downloaded: true } : r
-        )
-      );
 
     } catch (error) {
-      console.error("PDF error:", error);
-      Alert.alert("Error", "Unable to download report");
+      console.error("Error opening report:", error);
+      Alert.alert("Error", "Unable to open report. Please try again later.");
     } finally {
       setDownloadingId(null);
     }
@@ -198,9 +205,6 @@ const TestsReportsScreen = () => {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
           <View style={styles.fixedHeader}>
-            {/* <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={24} color="#111" />
-            </TouchableOpacity> */}
             <Text style={styles.headerTitle}>Tests & Reports</Text>
             <View style={{ width: 24 }} />
           </View>
@@ -218,9 +222,6 @@ const TestsReportsScreen = () => {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
           <View style={styles.fixedHeader}>
-            {/* <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={24} color="#111" />
-            </TouchableOpacity> */}
             <Text style={styles.headerTitle}>Tests & Reports</Text>
             <View style={{ width: 24 }} />
           </View>
@@ -237,14 +238,10 @@ const TestsReportsScreen = () => {
     );
   }
 
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.fixedHeader}>
-          {/* <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#111" />
-          </TouchableOpacity> */}
           <Text style={styles.headerTitle}>Tests & Reports</Text>
           <View style={{ width: 24 }} />
         </View>
@@ -263,7 +260,6 @@ const TestsReportsScreen = () => {
               <ReportCard key={report.id} item={report} />
             ))
           )}
-
         </ScrollView>
         <BottomNavigator />
       </View>
@@ -278,41 +274,40 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFF",
   },
- container: {
+  container: {
     flex: 1,
     backgroundColor: "#FFF",
-    position: 'relative', 
-},
+    position: 'relative',
+  },
 fixedHeader: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-    backgroundColor: "#FFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
-    height: STATUSBAR_HEIGHT + 50, 
-    borderBottomWidth: 1, 
-    borderBottomColor: '#F0F0F0', 
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  zIndex: 10,
+  backgroundColor: "#FFF",
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  paddingHorizontal: HORIZONTAL_PADDING,
+  paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+  borderBottomColor: '#F0F0F0',
 },
- headerTitle: {
-  fontSize: 26,
-  fontWeight: "700",
-  color: "#222",
-  textAlign: "center",
-  alignSelf: "center",
-  width: "100%",
-},
- scrollContent: {
+   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 58, 
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
     paddingBottom: 30,
-},
+  },
+  headerTitle: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#222",
+    textAlign: "center",
+    alignSelf: "center",
+    width: "100%",
+  },
+ 
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -345,6 +340,7 @@ fixedHeader: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: 60,
   },
   emptyText: {
     fontSize: 16,
@@ -382,7 +378,6 @@ fixedHeader: {
     color: "#555",
     marginBottom: 4,
     marginBottom: 10
-
   },
   labName: {
     fontSize: 13,

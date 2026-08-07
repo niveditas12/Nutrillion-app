@@ -102,6 +102,7 @@ export default function RootLayout() {
         <Stack.Screen name="hydrationsettingsscreen" />
         <Stack.Screen name="hydrationhistoryscreen" />
         <Stack.Screen name="courseplayerscreen" />
+        <Stack.Screen name="certificatescreen" />
 
 
       </Stack>

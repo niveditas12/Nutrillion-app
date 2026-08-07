@@ -24,6 +24,24 @@ import { updateVideoProgress } from "../apis/api";
 const { width, height } = Dimensions.get('window');
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
 const formatTime = (seconds) => {
   if (!seconds || isNaN(seconds)) return '00:00';
   const mins = Math.floor(seconds / 60);
@@ -59,12 +77,13 @@ export default function ResourceDetailScreen() {
   const [isDocumentViewerOpen, setIsDocumentViewerOpen] = useState(false);
   const [documentLoading, setDocumentLoading] = useState(false);
   const [documentError, setDocumentError] = useState(null);
-  const [pdfBase64, setPdfBase64] = useState(null);
 
   const resourceId = params.resourceId;
   const resourceTitle = params.resourceTitle || 'Resource';
   const resourceType = params.resourceType || 'Video';
   const resourceUrl = params.resourceUrl || '';
+  console.log("Resource URL:", resourceUrl);
+
   const description = params.description || '';
   const thumbnail = params.thumbnail || '';
   const duration_formatted = params.duration || '';
@@ -133,7 +152,7 @@ export default function ResourceDetailScreen() {
         is_completed: progressPercentage >= 95
       };
 
-      const response = await updateVideoProgress(actualVideoId, progressData);
+      await updateVideoProgress(actualVideoId, progressData);
     } catch (error) {
       console.error('Failed to save progress:', error);
     } finally {
@@ -228,30 +247,358 @@ export default function ResourceDetailScreen() {
     }
   };
 
-  const handleOpenDocument = async () => {
-    if (!resourceUrl) return;
+  // ============================================
+  // PDF VIEW ONLY - NO DOWNLOAD
+  // ============================================
+  
+  const handleOpenDocument = () => {
+    if (!resourceUrl) {
+      Alert.alert('Error', 'No document URL available');
+      return;
+    }
 
     setIsDocumentViewerOpen(true);
     setDocumentLoading(true);
     setDocumentError(null);
 
-    try {
-      if (isPdf) {
-        setDocumentLoading(false);
-      } else if (isWord) {
-        setDocumentLoading(false);
-      }
-    } catch (error) {
-      console.error('Error opening document:', error);
-      setDocumentError('Failed to load document');
+    setTimeout(() => {
       setDocumentLoading(false);
-    }
+    }, 2000);
   };
 
   const closeDocumentViewer = () => {
     setIsDocumentViewerOpen(false);
     setDocumentLoading(false);
     setDocumentError(null);
+  };
+
+  // ============================================
+  // SECURE PDF VIEWER - VIEW ONLY, NO DOWNLOAD
+  // ============================================
+  const renderPdfViewer = () => {
+    if (!resourceUrl) return null;
+
+    // Try multiple viewer URLs
+    const viewerUrls = [
+      `https://docs.google.com/viewer?embedded=true&url=${encodeURIComponent(resourceUrl)}`,
+      `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(resourceUrl)}`,
+      resourceUrl // Direct PDF (if supported)
+    ];
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+              -webkit-touch-callout: none !important;
+              -webkit-user-select: none !important;
+              user-select: none !important;
+              -webkit-tap-highlight-color: transparent;
+            }
+            body {
+              background: #f5f5f5;
+              height: 100vh;
+              overflow: hidden;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            }
+            #container {
+              width: 100%;
+              height: 100%;
+              display: flex;
+              flex-direction: column;
+              background: #f5f5f5;
+            }
+            .pdf-wrapper {
+              flex: 1;
+              width: 100%;
+              background: #fff;
+              position: relative;
+              overflow: hidden;
+            }
+            .pdf-wrapper iframe {
+              width: 100%;
+              height: 100%;
+              border: none;
+              background: #fff;
+            }
+            .watermark {
+              position: fixed;
+              bottom: 20px;
+              right: 20px;
+              color: rgba(0,0,0,0.08);
+              font-size: 11px;
+              pointer-events: none;
+              z-index: 999;
+              background: rgba(255,255,255,0.8);
+              padding: 4px 14px;
+              border-radius: 4px;
+              font-weight: 500;
+            }
+            .security-banner {
+              position: fixed;
+              bottom: 0;
+              left: 0;
+              right: 0;
+              background: rgba(0,0,0,0.7);
+              color: rgba(255,255,255,0.6);
+              text-align: center;
+              padding: 6px;
+              font-size: 10px;
+              z-index: 1000;
+              backdrop-filter: blur(5px);
+              -webkit-backdrop-filter: blur(5px);
+              letter-spacing: 0.3px;
+            }
+            .loader {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              text-align: center;
+            }
+            .loader-spinner {
+              width: 40px;
+              height: 40px;
+              border: 4px solid #e5e7eb;
+              border-top: 4px solid #2563eb;
+              border-radius: 50%;
+              animation: spin 1s linear infinite;
+              margin: 0 auto;
+            }
+            @keyframes spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+            .loader-text {
+              color: #6b7280;
+              font-size: 13px;
+              margin-top: 12px;
+            }
+            ::-webkit-scrollbar {
+              width: 0px;
+              background: transparent;
+            }
+            .error-container {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              height: 100vh;
+              padding: 20px;
+              text-align: center;
+            }
+            .error-icon {
+              font-size: 48px;
+              margin-bottom: 16px;
+            }
+            .error-title {
+              font-size: 18px;
+              font-weight: 600;
+              color: #dc2626;
+              margin-bottom: 8px;
+            }
+            .error-sub {
+              font-size: 14px;
+              color: #6b7280;
+              margin-bottom: 16px;
+            }
+            .retry-btn {
+              background: #2563eb;
+              color: white;
+              border: none;
+              padding: 12px 32px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 500;
+              cursor: pointer;
+            }
+          </style>
+          <script>
+            document.addEventListener('contextmenu', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              return false;
+            });
+            
+            document.addEventListener('keydown', function(e) {
+              if (e.ctrlKey || e.metaKey) {
+                const blocked = ['s', 'p', 'c', 'v', 'u', 'a', 'x', 'printscreen', 'f12', 'shift'];
+                if (blocked.includes(e.key.toLowerCase()) || e.key === 'PrintScreen' || e.key === 'F12') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  return false;
+                }
+              }
+              if (e.key === 'F12') {
+                e.preventDefault();
+                return false;
+              }
+            });
+            
+            document.addEventListener('dragstart', function(e) {
+              e.preventDefault();
+              return false;
+            });
+            
+            document.addEventListener('copy', function(e) {
+              e.preventDefault();
+              return false;
+            });
+            
+            document.addEventListener('cut', function(e) {
+              e.preventDefault();
+              return false;
+            });
+            
+            document.addEventListener('paste', function(e) {
+              e.preventDefault();
+              return false;
+            });
+            
+            document.addEventListener('selectstart', function(e) {
+              e.preventDefault();
+              return false;
+            });
+            
+            let touchTimer;
+            document.addEventListener('touchstart', function(e) {
+              touchTimer = setTimeout(function() {
+                e.preventDefault();
+                return false;
+              }, 500);
+            });
+            document.addEventListener('touchmove', function(e) {
+              clearTimeout(touchTimer);
+            });
+            document.addEventListener('touchend', function(e) {
+              clearTimeout(touchTimer);
+            });
+          </script>
+        </head>
+        <body>
+          <div id="container">
+            <div class="pdf-wrapper">
+              <iframe 
+                id="pdf-frame"
+                src="${viewerUrls[0]}"
+                allow=""
+                sandbox="allow-same-origin allow-scripts allow-modals"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+              ></iframe>
+              <div class="loader" id="loader">
+                <div class="loader-spinner"></div>
+                <div class="loader-text">Loading PDF...</div>
+              </div>
+            </div>
+            <div class="watermark">🔒 View Only</div>
+            <div class="security-banner">🔒 Protected • View Only • No Download</div>
+          </div>
+          <script>
+            const iframe = document.getElementById('pdf-frame');
+            const loader = document.getElementById('loader');
+            
+            let loadAttempts = 0;
+            
+            function tryAlternativeViewer() {
+              loadAttempts++;
+              if (loadAttempts < viewerUrls.length) {
+                iframe.src = viewerUrls[loadAttempts];
+              } else {
+                loader.innerHTML = \`
+                  <div class="error-container">
+                    <div class="error-icon">📄</div>
+                    <div class="error-title">Could not load PDF</div>
+                    <div class="error-sub">Please try again or contact support</div>
+                    <button class="retry-btn" onclick="location.reload()">Try Again</button>
+                  </div>
+                \`;
+              }
+            }
+            
+            iframe.addEventListener('load', function() {
+              loader.style.display = 'none';
+            });
+            
+            iframe.addEventListener('error', function() {
+              tryAlternativeViewer();
+            });
+            
+            // Check if PDF loaded properly
+            setTimeout(function() {
+              try {
+                if (iframe.contentDocument && iframe.contentDocument.body) {
+                  const bodyText = iframe.contentDocument.body.innerText || '';
+                  if (bodyText.includes('No Preview Available') || bodyText.includes('Could not load')) {
+                    tryAlternativeViewer();
+                  }
+                }
+              } catch(e) {
+                // Cross-origin error - ignore
+              }
+            }, 5000);
+          </script>
+        </body>
+      </html>
+    `;
+
+    return (
+      <View style={styles.webviewContainer}>
+        <WebView
+          source={{ html: htmlContent }}
+          style={styles.webview}
+          startInLoadingState={true}
+          renderLoading={() => (
+            <View style={styles.modalLoading}>
+              <ActivityIndicator size="large" color="#2563EB" />
+              <Text style={styles.modalLoadingText}>Loading PDF...</Text>
+            </View>
+          )}
+          onError={(error) => {
+            console.error('WebView error:', error);
+            setDocumentError('Failed to load PDF. Please try again.');
+            setDocumentLoading(false);
+          }}
+          onLoadEnd={() => {
+            setDocumentLoading(false);
+          }}
+          scalesPageToFit={true}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          allowsInlineMediaPlayback={true}
+          mediaPlaybackRequiresUserAction={false}
+          scrollEnabled={true}
+          bounces={false}
+          overScrollMode="never"
+          allowFileAccess={false}
+          allowFileAccessFromFileURLs={false}
+          allowUniversalAccessFromFileURLs={false}
+          incognito={true}
+          cacheEnabled={false}
+          thirdPartyCookiesEnabled={false}
+          sharedCookiesEnabled={false}
+          onShouldStartLoadWithRequest={(request) => {
+            // Only allow navigation to Google Docs or same domain
+            if (request.url.startsWith('http') && 
+                !request.url.includes('docs.google.com') && 
+                !request.url.includes('google.com') &&
+                !request.url.includes(resourceUrl?.split('/')[2] || '')) {
+              return false;
+            }
+            return true;
+          }}
+        />
+        <View style={styles.securityOverlay} pointerEvents="none" />
+      </View>
+    );
   };
 
   const getTypeIcon = () => {
@@ -279,7 +626,7 @@ export default function ResourceDetailScreen() {
       return (
         <View style={styles.modalLoading}>
           <ActivityIndicator size="large" color="#2563EB" />
-          <Text style={styles.modalLoadingText}>Loading document...</Text>
+          <Text style={styles.modalLoadingText}>Loading PDF...</Text>
         </View>
       );
     }
@@ -300,144 +647,14 @@ export default function ResourceDetailScreen() {
     }
 
     if (isPdf) {
-      const pdfUrl = encodeURIComponent(resourceUrl);
-      const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${pdfUrl}`;
-      
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-            <style>
-              body { margin: 0; padding: 0; height: 100vh; overflow: hidden; background: #f5f5f5; }
-              iframe { 
-                width: 100%; 
-                height: 100%; 
-                border: none;
-                -webkit-touch-callout: none;
-                -webkit-user-select: none;
-                user-select: none;
-              }
-              /* Disable right click */
-              * { 
-                -webkit-touch-callout: none;
-                -webkit-user-select: none;
-                user-select: none;
-              }
-            </style>
-          </head>
-          <body>
-            <iframe src="${viewerUrl}" allow="fullscreen" />
-            <script>
-              // Disable context menu
-              document.addEventListener('contextmenu', function(e) {
-                e.preventDefault();
-                return false;
-              });
-              
-              // Disable keyboard shortcuts
-              document.addEventListener('keydown', function(e) {
-                if (e.ctrlKey || e.metaKey) {
-                  e.preventDefault();
-                  return false;
-                }
-              });
-              
-              // Disable drag
-              document.addEventListener('dragstart', function(e) {
-                e.preventDefault();
-                return false;
-              });
-            </script>
-          </body>
-        </html>
-      `;
-
-      return (
-        <View style={styles.webviewContainer}>
-          <WebView
-            source={{ html: htmlContent }}
-            style={styles.webview}
-            startInLoadingState={true}
-            renderLoading={() => (
-              <View style={styles.modalLoading}>
-                <ActivityIndicator size="large" color="#2563EB" />
-                <Text style={styles.modalLoadingText}>Loading PDF...</Text>
-              </View>
-            )}
-            onError={() => {
-              setDocumentError('Failed to load PDF');
-              setDocumentLoading(false);
-            }}
-            scalesPageToFit={true}
-            javaScriptEnabled={true}
-            domStorageEnabled={true}
-            allowsInlineMediaPlayback={true}
-            mediaPlaybackRequiresUserAction={false}
-            scrollEnabled={true}
-            bounces={false}
-            overScrollMode="never"
-            allowFileAccess={false}
-            allowFileAccessFromFileURLs={false}
-            allowUniversalAccessFromFileURLs={false}
-          />
-          <View style={styles.securityOverlay} pointerEvents="none" />
-        </View>
-      );
+      return renderPdfViewer();
     }
 
     if (isWord) {
-      const docUrl = encodeURIComponent(resourceUrl);
-      const viewerUrl = `https://docs.google.com/viewer?embedded=true&url=${docUrl}`;
-      
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-            <style>
-              body { margin: 0; padding: 0; height: 100vh; overflow: hidden; background: #f5f5f5; }
-              iframe { 
-                width: 100%; 
-                height: 100%; 
-                border: none;
-                -webkit-touch-callout: none;
-                -webkit-user-select: none;
-                user-select: none;
-              }
-              * { 
-                -webkit-touch-callout: none;
-                -webkit-user-select: none;
-                user-select: none;
-              }
-            </style>
-          </head>
-          <body>
-            <iframe src="${viewerUrl}" allow="fullscreen" />
-            <script>
-              document.addEventListener('contextmenu', function(e) {
-                e.preventDefault();
-                return false;
-              });
-              document.addEventListener('keydown', function(e) {
-                if (e.ctrlKey || e.metaKey) {
-                  e.preventDefault();
-                  return false;
-                }
-              });
-              document.addEventListener('dragstart', function(e) {
-                e.preventDefault();
-                return false;
-              });
-            </script>
-          </body>
-        </html>
-      `;
-
       return (
         <View style={styles.webviewContainer}>
           <WebView
-            source={{ html: htmlContent }}
+            source={{ uri: `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(resourceUrl)}` }}
             style={styles.webview}
             startInLoadingState={true}
             renderLoading={() => (
@@ -450,14 +667,13 @@ export default function ResourceDetailScreen() {
               setDocumentError('Failed to load document');
               setDocumentLoading(false);
             }}
-            scalesPageToFit={true}
+            onLoadEnd={() => {
+              setDocumentLoading(false);
+            }}
             javaScriptEnabled={true}
             domStorageEnabled={true}
-            allowFileAccess={false}
-            allowFileAccessFromFileURLs={false}
-            allowUniversalAccessFromFileURLs={false}
+            scalesPageToFit={true}
           />
-          <View style={styles.securityOverlay} pointerEvents="none" />
         </View>
       );
     }
@@ -467,12 +683,10 @@ export default function ResourceDetailScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Ionicons name="chevron-back" size={24} color="#1F3C32" />
         </TouchableOpacity>
-
         <Text style={styles.headerTitle} numberOfLines={1}>
           {resourceTitle}
         </Text>
@@ -483,7 +697,6 @@ export default function ResourceDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Video/Document Player */}
         <View style={styles.playerContainer}>
           {isVideo ? (
             <View style={styles.videoWrapper}>
@@ -521,7 +734,6 @@ export default function ResourceDetailScreen() {
                 </View>
               )}
 
-              {/* Video Controls */}
               {resourceUrl && !videoError && (
                 <>
                   <TouchableOpacity style={styles.playButton} onPress={handlePlayPause}>
@@ -646,7 +858,6 @@ export default function ResourceDetailScreen() {
           )}
         </View>
 
-        {/* Type Badge */}
         <View style={[styles.typeBadge, { backgroundColor: typeColors.bg, borderColor: typeColors.border }]}>
           {getTypeIcon()}
           <Text style={[styles.typeBadgeText, { color: typeColors.text }]}>
@@ -671,10 +882,8 @@ export default function ResourceDetailScreen() {
           )}
         </View>
 
-        {/* Title */}
         <Text style={styles.title}>{resourceTitle}</Text>
 
-        {/* Course/Module Info */}
         {courseTitle && (
           <Text style={styles.courseInfo}>
             {courseTitle}
@@ -682,7 +891,6 @@ export default function ResourceDetailScreen() {
           </Text>
         )}
 
-        {/* Meta Info */}
         <View style={styles.metaRow}>
           {duration_formatted && !isDocument && (
             <View style={styles.metaItem}>
@@ -740,59 +948,22 @@ export default function ResourceDetailScreen() {
                 ul: {
                   paddingLeft: 16,
                   marginBottom: 8,
-                  listStyleType: 'disc',
                 },
                 ol: {
                   paddingLeft: 16,
                   marginBottom: 8,
-                  listStyleType: 'decimal',
                 },
                 li: {
                   marginBottom: 4,
                   color: '#4B5563',
                   fontSize: 14,
                   lineHeight: 20,
-                  paddingLeft: 5,
                 },
-                br: {
-                  display: 'none',
-                },
-              }}
-              renderersProps={{
-                ul: {
-                  markerBoxStyle: {
-                    width: 20,
-                    marginRight: 5,
-                  },
-                  markerTextStyle: {
-                    color: '#16A34A',
-                    fontSize: 16,
-                    fontWeight: 'bold',
-                  },
-                },
-                ol: {
-                  markerBoxStyle: {
-                    width: 20,
-                    marginRight: 5,
-                  },
-                  markerTextStyle: {
-                    color: '#16A34A',
-                    fontSize: 14,
-                    fontWeight: '600',
-                  },
-                },
-                li: {
-                  markerBoxStyle: {
-                    width: 20,
-                    marginRight: 5,
-                  },
-                }
               }}
             />
           </View>
         )}
 
-        {/* Learning Objectives */}
         {objectives.length > 0 && (
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Learning Objectives</Text>
@@ -805,7 +976,6 @@ export default function ResourceDetailScreen() {
           </View>
         )}
 
-        {/* Transcript */}
         {transcript && (
           <View style={styles.sectionContainer}>
             <TouchableOpacity
@@ -823,7 +993,6 @@ export default function ResourceDetailScreen() {
           </View>
         )}
 
-        {/* Tags */}
         {tags.length > 0 && (
           <View style={styles.tagsContainer}>
             {tags.map((tag, index) => (
@@ -834,7 +1003,6 @@ export default function ResourceDetailScreen() {
           </View>
         )}
 
-        {/* Progress Card (for Videos) */}
         {isVideo && (
           <View style={styles.progressCard}>
             <Text style={styles.progressCardTitle}>Your Progress</Text>
@@ -862,14 +1030,6 @@ export default function ResourceDetailScreen() {
                 {progress > 0 ? 'Continue Learning' : 'Start Learning'}
               </Text>
             </TouchableOpacity>
-            {progress < 100 && (
-              <TouchableOpacity
-                style={styles.markCompleteButton}
-                onPress={handleMarkComplete}
-              >
-                <Ionicons name="checkmark-circle-outline" size={18} color="#16A34A" />
-              </TouchableOpacity>
-            )}
           </View>
         )}
 
@@ -901,11 +1061,9 @@ export default function ResourceDetailScreen() {
                 {isPdf ? 'View PDF' : isWord ? 'Open Document' : 'View Document'}
               </Text>
             </TouchableOpacity>
-
           </View>
         )}
 
-        {/* Protected Content Notice */}
         <View style={styles.protectedNotice}>
           <Text style={styles.protectedNoticeTitle}>🔒 Protected Content</Text>
           <Text style={styles.protectedNoticeText}>Recording or redistribution prohibited</Text>
@@ -914,7 +1072,6 @@ export default function ResourceDetailScreen() {
         <View style={{ height: 30 }} />
       </ScrollView>
 
-      {/* Document Viewer Modal - View Only */}
       <Modal
         visible={isDocumentViewerOpen}
         transparent
@@ -1513,28 +1670,26 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     marginTop: 2,
   },
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: '#FFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: '90%',
-    minHeight: '50%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
+ modalOverlay: {
+  flex: 1,
+  backgroundColor: '#FFF',
+  paddingTop:60  // ✅ White background
+},
+ modalContainer: {
+  flex: 1,                 // ✅ Full screen
+  backgroundColor: '#FFF',
+},
+ modalHeader: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  paddingHorizontal: 20,
+  paddingVertical: 16,
+  paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+  borderBottomWidth: 1,
+  borderBottomColor: '#F0F0F0',
+  backgroundColor: '#FFF',
+},
   modalHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1566,11 +1721,12 @@ const styles = StyleSheet.create({
     color: '#92400E',
     fontWeight: '600',
   },
-  modalContent: {
-    flex: 1,
-    padding: 20,
-    minHeight: 300,
-  },
+modalContent: {
+  flex: 1,
+  backgroundColor: '#F8FAFC',
+  padding: 0,
+  paddingTop: 10, // ✅ Small gap between header and PDF
+},
   modalLoading: {
     flex: 1,
     justifyContent: 'center',
@@ -1668,12 +1824,10 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   webviewContainer: {
-    flex: 1,
-    width: '100%',
-    height: 500,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
+  flex: 1,                 // ✅ Full height
+  width: '100%',
+  backgroundColor: '#F8FAFC',
+},
   webview: {
     flex: 1,
     width: '100%',

@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
   Image,
+  Modal,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -19,20 +21,135 @@ import { getAllMyCourses } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
 
 const { width, height } = Dimensions.get("window");
-
 const HORIZONTAL_PADDING = 20;
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 10)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: sirf 10px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
 const tabs = ["All Courses", "In Progress", "Completed", "Not Started"];
 
-// Recommended Card Component
-const RecommendedCard = () => {
-  const router = useRouter();
+const BASE_URL = 'https://web.nutrillion.one';
+
+const VideoModal = ({ visible, videoUrl, videoTitle, onClose }) => {
+  const [isLoading, setIsLoading] = useState(true);
+  const [videoError, setVideoError] = useState(false);
+  
+  const getFullVideoUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    return url.startsWith('/') ? `${BASE_URL}${url}` : `${BASE_URL}/${url}`;
+  };
+
+  const fullVideoUrl = getFullVideoUrl(videoUrl);
+  
+  const player = useVideoPlayer(fullVideoUrl, player => {
+    player.loop = false;
+    player.staysActiveInBackground = false;
+    if (fullVideoUrl) {
+      player.play();
+    }
+  });
+
+  useEffect(() => {
+    if (!player) return;
+
+    const subscription = player.addListener('statusChange', (status) => {
+      if (status.status === 'readyToPlay' || status.status === 'loaded') {
+        setIsLoading(false);
+        setVideoError(false);
+      } else if (status.status === 'error') {
+        setVideoError(true);
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [player]);
+
+  const handleClose = () => {
+    if (player) {
+      player.pause();
+    }
+    onClose();
+  };
+
+  const handleRetry = () => {
+    setVideoError(false);
+    setIsLoading(true);
+    if (fullVideoUrl && player) {
+      player.load(fullVideoUrl);
+      player.play();
+    }
+  };
+
+  if (!visible) return null;
 
   return (
-    <View style={styles.recommendedContainer}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={handleClose}
+    >
+      <View style={styles.videoModalOverlay}>
+        <View style={styles.videoModalContainer}>
+          <View style={styles.videoModalHeader}>
+            <Text style={styles.videoModalTitle} numberOfLines={1}>
+              {videoTitle || 'Video Preview'}
+            </Text>
+            <TouchableOpacity onPress={handleClose} style={styles.videoModalClose}>
+              <Ionicons name="close" size={24} color="#fff" />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.videoPlayerContainer}>
+            <VideoView
+              style={styles.videoPlayer}
+              player={player}
+              allowsFullscreen={true}
+              contentFit="contain"
+              nativeControls={true}
+            />
 
-    </View>
+            {isLoading && (
+              <View style={styles.videoLoadingOverlay}>
+                <ActivityIndicator size="large" color="#22C58B" />
+                <Text style={styles.videoLoadingText}>Loading video...</Text>
+              </View>
+            )}
+
+            {videoError && (
+              <View style={styles.videoErrorOverlay}>
+                <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
+                <Text style={styles.videoErrorText}>Failed to load video</Text>
+                <TouchableOpacity style={styles.videoRetryButton} onPress={handleRetry}>
+                  <Text style={styles.videoRetryButtonText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 };
 
@@ -50,7 +167,12 @@ export default function MyCoursesScreen() {
     completed: 0,
     certificates: 0,
   });
-  const flatListRef = useRef(null);
+  
+  // Video modal states
+  const [videoModalVisible, setVideoModalVisible] = useState(false);
+  const [selectedVideoUrl, setSelectedVideoUrl] = useState('');
+  const [selectedVideoTitle, setSelectedVideoTitle] = useState('');
+  
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -60,7 +182,7 @@ export default function MyCoursesScreen() {
   const fetchCourses = async () => {
     try {
       setLoading(true);
-      const response = await getAllMyCourses();
+      const response = await getAllMyCourses();      
       if (response && response.success) {
         const mappedCourses = response.courses.map((course) => {
           let courseStatus = "not-started";
@@ -89,7 +211,6 @@ export default function MyCoursesScreen() {
           } else if (moduleCount > 0) {
             moduleDisplay = `${moduleCount} Modules`;
           }
-
           return {
             id: course.id,
             title: course.title,
@@ -110,10 +231,15 @@ export default function MyCoursesScreen() {
             price: course.price || 0,
             discountedPrice: course.discounted_price || null,
             earlyBirdPrice: course.early_bird_price || null,
+            intro_video_url: course.intro_video_path || null, // Keep as is, VideoModal will handle URL construction
           };
         });
 
         setCourses(mappedCourses);
+        
+        if (mappedCourses.length > 0) {
+        }
+        
         if (response.stats) {
           setStats({
             enrolled: response.stats.total_courses || mappedCourses.length,
@@ -161,6 +287,22 @@ export default function MyCoursesScreen() {
     });
   };
 
+  const handleCourseClick = (course) => {
+        if (course.intro_video_url) {
+      setSelectedVideoUrl(course.intro_video_url);
+      setSelectedVideoTitle(course.title);
+      setVideoModalVisible(true);
+    } else {
+      handleContinueLearning(course);
+    }
+  };
+
+  const handleCloseVideoModal = () => {
+    setVideoModalVisible(false);
+    setSelectedVideoUrl('');
+    setSelectedVideoTitle('');
+  };
+
   const toggleSearch = () => {
     setIsSearching(!isSearching);
     if (!isSearching) {
@@ -176,25 +318,6 @@ export default function MyCoursesScreen() {
     setSearchQuery("");
     searchInputRef.current?.focus();
   };
-
-  const renderTab = ({ item }) => (
-    <TouchableOpacity
-      onPress={() => setActiveTab(item)}
-      style={[
-        styles.tab,
-        activeTab === item && styles.activeTab,
-      ]}
-    >
-      <Text
-        style={[
-          styles.tabText,
-          activeTab === item && styles.activeTabText,
-        ]}
-      >
-        {item}
-      </Text>
-    </TouchableOpacity>
-  );
 
   const getFilteredCourses = () => {
     let filtered = [...courses];
@@ -219,15 +342,8 @@ export default function MyCoursesScreen() {
 
   const filteredCourses = getFilteredCourses();
 
-  const renderCourseCard = ({ item }) => {
-    const getStatusText = (status) => {
-      switch (status) {
-        case 'completed': return 'Completed';
-        case 'in-progress': return 'In Progress';
-        default: return 'Not Started';
-      }
-    };
-
+  // Render Course Card
+  const renderCourseCard = (item) => {
     const getStatusColor = (status) => {
       switch (status) {
         case 'completed': return '#10B981';
@@ -238,49 +354,64 @@ export default function MyCoursesScreen() {
 
     return (
       <View style={styles.card}>
-        <View style={styles.imageWrapper}>
-          <Image
-            source={{ uri: item.image }}
-            style={styles.image}
-          />
+        {/* Entire image area clickable - like web */}
+        <TouchableOpacity 
+          activeOpacity={0.9}
+          onPress={() => handleCourseClick(item)}
+        >
+          <View style={styles.imageWrapper}>
+            <Image
+              source={{ uri: item.image }}
+              style={styles.image}
+            />
 
-          {(item.courseStatus === "in-progress" || item.courseStatus === "completed") && (
-            <View style={[styles.leftBadge, { backgroundColor: item.courseStatus === "in-progress" ? "#F59E0B" : "#10B981" }]}>
-              <Text style={styles.badgeText}>
-                {item.courseStatus === "in-progress" ? "In Progress" : "Completed"}
-              </Text>
-            </View>
-          )}
-          {item.isBestseller && (
-            <View style={styles.rightBadge}>
-              <Text style={styles.badgeText}>Bestseller</Text>
-            </View>
-          )}
+            {(item.courseStatus === "in-progress" || item.courseStatus === "completed") && (
+              <View style={[styles.leftBadge, { backgroundColor: getStatusColor(item.courseStatus) }]}>
+                <Text style={styles.badgeText}>
+                  {item.courseStatus === "in-progress" ? "In Progress" : "Completed"}
+                </Text>
+              </View>
+            )}
+            {item.isBestseller && (
+              <View style={styles.rightBadge}>
+                <Text style={styles.badgeText}>Bestseller</Text>
+              </View>
+            )}
 
-          {item.courseStatus === "in-progress" && (
-            <TouchableOpacity style={styles.playButton}>
-              <Ionicons name="play-outline" size={24} color="#1DBB93" />
-            </TouchableOpacity>
-          )}
-        </View>
+            {/* Play button overlay - shows when intro video exists */}
+            {item.intro_video_url && (
+              <View style={styles.playButtonOverlay}>
+                <View style={styles.playButton}>
+                  <Ionicons name="play" size={24} color="#1DBB93" />
+                </View>
+              </View>
+            )}
+          </View>
+        </TouchableOpacity>
 
         <View style={styles.cardContent}>
           <Text style={styles.category}>{item.category}</Text>
           <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.author}>{item.instructor}</Text>
-          <View style={styles.progressRow}>
-            <Text style={styles.progressLabel}>Progress</Text>
-            <Text style={styles.progressValue}>{item.progress}%</Text>
-          </View>
+          
+          {item.courseStatus !== "not-started" && (
+            <>
+              <View style={styles.progressRow}>
+                <Text style={styles.progressLabel}>Progress</Text>
+                <Text style={styles.progressValue}>{item.progress}%</Text>
+              </View>
 
-          <View style={styles.progressBarBg}>
-            <View
-              style={[
-                styles.progressBarFill,
-                { width: `${item.progress}%` },
-              ]}
-            />
-          </View>
+              <View style={styles.progressBarBg}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    { width: `${item.progress}%` },
+                  ]}
+                />
+              </View>
+            </>
+          )}
+
           <View style={styles.bottomRow}>
             <View style={styles.metaInfo}>
               <View style={styles.metaItem}>
@@ -397,14 +528,18 @@ export default function MyCoursesScreen() {
               <Text style={styles.statLabel}>Avg Progress</Text>
             </View>
 
-            <View style={styles.statBox}>
-              <View style={[styles.statIconContainer, { backgroundColor: "#fff1e9" }]}>
-                <Ionicons name="ribbon-outline" size={20} color="#ff9a62" />
-              </View>
-              <Text style={styles.statNumber}>{stats.certificates}</Text>
-              <Text style={styles.statLabel}>Certificates</Text>
-            </View>
+             <TouchableOpacity 
+    style={styles.statBox} 
+    onPress={() => router.push("/certificatescreen")}
+  >
+    <View style={[styles.statIconContainer, { backgroundColor: "#fff1e9" }]}>
+      <Ionicons name="ribbon-outline" size={20} color="#ff9a62" />
+    </View>
+    <Text style={styles.statNumber}>{stats.certificates}</Text>
+    <Text style={styles.statLabel}>Certificates</Text>
+  </TouchableOpacity>
           </View>
+
           <View style={styles.tabsContainer}>
             <ScrollView
               horizontal
@@ -432,6 +567,7 @@ export default function MyCoursesScreen() {
               ))}
             </ScrollView>
           </View>
+
           {searchQuery.length > 0 && (
             <View style={styles.searchResultsInfo}>
               <Text style={styles.searchResultsText}>
@@ -439,6 +575,7 @@ export default function MyCoursesScreen() {
               </Text>
             </View>
           )}
+
           <View style={styles.courseList}>
             {filteredCourses.length === 0 ? (
               <View style={styles.emptyContainer}>
@@ -451,20 +588,24 @@ export default function MyCoursesScreen() {
                     ? `Try adjusting your search for "${searchQuery}"`
                     : activeTab === "All Courses"
                       ? "You haven't enrolled in any courses yet"
-                      : `No  courses available`}
+                      : `No ${activeTab.toLowerCase()} courses available`}
                 </Text>
               </View>
             ) : (
-              filteredCourses.map((item) => (
-                <View key={item.id}>
-                  {renderCourseCard({ item })}
-                </View>
-              ))
+              filteredCourses.map((item) => renderCourseCard(item))
             )}
           </View>
-          <RecommendedCard />
         </ScrollView>
+
         <BottomNavigator />
+
+        {/* Video Modal - Render only when visible */}
+        <VideoModal
+          visible={videoModalVisible}
+          videoUrl={selectedVideoUrl}
+          videoTitle={selectedVideoTitle}
+          onClose={handleCloseVideoModal}
+        />
       </View>
     </SafeAreaView>
   );
@@ -474,7 +615,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FFF",
-
   },
   container: {
     flex: 1,
@@ -533,11 +673,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 12, 
     backgroundColor: "#FFF",
     borderBottomWidth: 1, 
     borderBottomColor: '#F0F0F0', 
+  },
+  
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
   },
   backButton: {
     width: 34, 
@@ -591,10 +736,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontWeight: '500',
   },
-  scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 70,
-    paddingBottom: 30,
-  },
+ 
   statsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -602,20 +744,23 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 16,
   },
-  statBox: {
-    flex: 1,
-    backgroundColor: "#FFF",
-    marginHorizontal: 4,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
+  // Update the statBox style in styles
+statBox: {
+  flex: 1,
+  backgroundColor: "#FFF",
+  marginHorizontal: 4,
+  paddingVertical: 14,
+  paddingHorizontal: 8,
+  borderRadius: 14,
+  alignItems: "center",
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.04,
+  shadowRadius: 6,
+  elevation: 2,
+  // Add this for touch feedback
+  opacity: 1,
+},
   statIconContainer: {
     width: 36,
     height: 36,
@@ -649,11 +794,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     backgroundColor: "#FFF",
     borderRadius: 22,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
     minWidth: 100,
     alignItems: "center",
   },
@@ -690,7 +830,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 170,
   },
-  // Left Badge - In Progress / Completed (Yellow / Green)
   leftBadge: {
     position: "absolute",
     top: 14,
@@ -699,7 +838,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 12,
   },
-  // Right Badge - Bestseller (Green)
   rightBadge: {
     position: "absolute",
     top: 14,
@@ -714,12 +852,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
-  playButton: {
+  playButtonOverlay: {
     position: "absolute",
-    top: "50%",
-    left: "50%",
-    marginLeft: -24,
-    marginTop: -24,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.2)",
+  },
+  playButton: {
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -728,7 +871,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 4,
   },
@@ -810,100 +953,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 13,
   },
-  certificateBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    gap: 6,
-  },
-  certificateBadgeText: {
-    fontSize: 12,
-    color: '#10B981',
-    fontWeight: '600',
-  },
-  recommendedContainer: {
-    paddingHorizontal: HORIZONTAL_PADDING,
-    marginTop: 8,
-    marginBottom: 8,
-  },
-  recommendedHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  recommendedHeading: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#243B2E",
-    lineHeight: 26,
-  },
-  recommendedBrowse: {
-    color: "#1FA463",
-    fontWeight: "600",
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  recommendedCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-    elevation: 4,
-  },
-  recommendedImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
-  },
-  recommendedContent: {
-    flex: 1,
-    marginHorizontal: 12,
-  },
-  recommendedLevel: {
-    color: "#25B46B",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-    lineHeight: 12,
-  },
-  recommendedTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#1E2A22",
-    lineHeight: 18,
-    flex: 1,
-    width: "100%",
-  },
-  recommendedInfo: {
-    marginTop: 8,
-    color: "#8A8A8A",
-    fontSize: 12,
-    lineHeight: 14,
-  },
-  recommendedButton: {
-    backgroundColor: "#EAF8F0",
-    paddingHorizontal: 18,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  recommendedButtonText: {
-    color: "#27AE60",
-    fontWeight: "700",
-    fontSize: 14,
-    lineHeight: 20,
-  },
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -920,5 +969,91 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 4,
     textAlign: 'center',
+  },
+  // Video Modal Styles
+  videoModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  videoModalContainer: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#000',
+  },
+  videoModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'ios' ? 50 : 30,
+    paddingBottom: 12,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    zIndex: 10,
+  },
+  videoModalTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+    flex: 1,
+    marginRight: 10,
+  },
+  videoModalClose: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  videoPlayerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000',
+  },
+  videoPlayer: {
+    width: '100%',
+    height: '100%',
+  },
+  videoLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
+  videoLoadingText: {
+    color: '#fff',
+    marginTop: 12,
+    fontSize: 14,
+  },
+  videoErrorOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.8)',
+  },
+  videoErrorText: {
+    color: '#fff',
+    fontSize: 16,
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  videoRetryButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: '#22C58B',
+    borderRadius: 8,
+  },
+  videoRetryButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });

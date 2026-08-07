@@ -7,7 +7,6 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,14 +14,35 @@ import {
 } from "react-native";
 import RenderHtml from 'react-native-render-html';
 import { getTermsConditions } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 import { useToast } from "../components/contexts/ToastContext";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const CONTENT_WIDTH = width - (HORIZONTAL_PADDING * 2);
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
+// ✅ Dynamic values
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight(); 
 const TermsConditionsScreen = () => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -248,12 +268,16 @@ container: {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 10,
-    height: STATUSBAR_HEIGHT + 50, 
-    borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-},
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
+  },
 backButton: {
     width: 34, 
     height: 34, 
@@ -280,12 +304,7 @@ backButton: {
  headerRight: {
     width: 34, 
 },
- scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 58,
-    paddingBottom: 30,
-},
+ 
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

@@ -20,6 +20,22 @@ import { startAssessment, submitAnswer, submitAssessmentFinal } from "../apis/ap
 const { width,height } = Dimensions.get('window');
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+ return 60;  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
 // Toast Component
 const Toast = ({ message, type, onClose }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -861,10 +877,14 @@ export default function AssessmentScreen() {
 const styles = StyleSheet.create({
 container: {
     flex: 1,
-    backgroundColor: '#F8F9FB',
+    backgroundColor: '#ffff',
     position: 'relative', 
     
 },
+safeArea: {
+    flex: 1,
+    backgroundColor: "#FFF",
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -951,20 +971,20 @@ container: {
     color: '#FFF',
     fontSize: 18,
   },
- header: {
-    position: 'absolute', 
-    top: 0, 
-    left: 0, 
-    right: 0, 
-    zIndex: 10, 
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
-    paddingBottom: 10,
-    backgroundColor: '#FFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+header: {
+  position: 'absolute', 
+  top: 0, 
+  left: 0, 
+  right: 0, 
+  zIndex: 10, 
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingHorizontal: 16,
+  paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+  paddingBottom: 10,
+  backgroundColor: '#FFF',
+  borderBottomWidth: 1,
+  borderBottomColor: '#F0F0F0',
 },
   backButton: {
     padding: 4,
@@ -1002,12 +1022,11 @@ container: {
     color: '#1F2937',
   },
 scrollView: {
-    flex: 1,
-    paddingTop: STATUSBAR_HEIGHT + 70, 
+  flex: 1,
+  paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
 },
  scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 30,
 },
   progressContainer: {
     marginTop: 14,
@@ -1378,6 +1397,6 @@ scrollView: {
     fontSize: 13,
   },
   bottomSpacer: {
-    height: 150,
+    height: 20,
   },
 });

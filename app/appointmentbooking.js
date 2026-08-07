@@ -9,7 +9,6 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
-    StatusBar,
     StyleSheet,
     Text,
     TextInput,
@@ -18,12 +17,16 @@ import {
 } from "react-native";
 import RazorpayCheckout from 'react-native-razorpay';
 import { createAppointment, createOrder, staticGet, verifyPayment } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import { getAuthData, getToken } from "../apis/storageService";
 import { useToast } from "../components/contexts/ToastContext";
 
-const { height } = Dimensions.get("window");
+const STATUSBAR_HEIGHT = getStatusBarHeight();
+const SCROLL_TOP_PADDING = getScrollTopPadding();
+const HEADER_HEIGHT = getHeaderHeight();
+
+const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
 const BookAppointmentScreen = () => {
     const router = useRouter();
@@ -100,25 +103,6 @@ const BookAppointmentScreen = () => {
             });
             setSelectedDate(formattedDate);
         }
-    };
-
-    const isTimeValid = (selectedTime) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        if (date.toDateString() === today.toDateString()) {
-            const now = new Date();
-            const selectedDateTime = new Date(date);
-            selectedDateTime.setHours(selectedTime.getHours(), selectedTime.getMinutes(), 0, 0);
-
-            const bufferTime = new Date(now.getTime() + 30 * 60000);
-
-            if (selectedDateTime < bufferTime) {
-                showToast("Please select a time at least 30 minutes from now", "error");
-                return false;
-            }
-        }
-        return true;
     };
 
     const onTimeChange = (event, selectedTime) => {
@@ -241,20 +225,53 @@ const BookAppointmentScreen = () => {
         }
     };
 
-    const fetchUserData = async () => {
-        try {
-            const authData = await getAuthData();
-            if (authData && authData.user && authData.user.phone) {
-                const phoneNumber = authData.user.phone.replace(/[^0-9]/g, '');
-                setAppointmentData(prev => ({
-                    ...prev,
-                    phone: `+91 ${phoneNumber}`
-                }));
+const fetchUserData = async () => {
+    try {
+        const authData = await getAuthData();
+        if (authData && authData.user) {
+            const user = authData.user;
+            
+            // Name, Age, Email, Phone prefill
+            let phoneNumber = user.phone || '';
+            phoneNumber = phoneNumber.replace(/[^0-9]/g, '');
+            if (phoneNumber.length === 10) {
+                phoneNumber = `+91 ${phoneNumber}`;
+            } else {
+                phoneNumber = user.phone || '';
             }
-        } catch (error) {
-            console.error('Error fetching user phone number:', error);
+            
+            setAppointmentData(prev => ({
+                ...prev,
+                name: user.name || prev.name,
+                age: user.age ? String(user.age) : prev.age,
+                email: user.email || prev.email,
+                phone: phoneNumber,
+            }));
+            
+            // Gender set
+            if (user.gender) {
+                const genderMap = {
+                    'male': 'male',
+                    'female': 'female',
+                    'other': 'other',
+                    'Male': 'male',
+                    'Female': 'female',
+                    'Other': 'other',
+                    'M': 'male',
+                    'F': 'female',
+                    'm': 'male',
+                    'f': 'female'
+                };
+                const mappedGender = genderMap[user.gender];
+                if (mappedGender) {
+                    setGender(mappedGender);
+                }
+            }
         }
-    };
+    } catch (error) {
+        console.error('Error fetching user data:', error);
+    }
+};
 
     const loadRazorpayScript = () => {
         return new Promise((resolve) => {
@@ -407,17 +424,15 @@ const BookAppointmentScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-       
+                {/* Header with Title and Subtitle */}
                 <View style={styles.fixedHeader}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#111" />
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <Ionicons name="chevron-back" size={20} color="#111" />
                     </TouchableOpacity>
 
                     <View style={styles.headerCenter}>
                         <Text style={styles.headerTitle}>Book Appointment</Text>
-                        <Text style={styles.headerSubTitle}>
-                            Online Consultation • 100% Secure
-                        </Text>
+                        <Text style={styles.headerSubTitle}>Online Consultation • 100% Secure</Text>
                     </View>
 
                     <View style={styles.headerRight} />
@@ -427,6 +442,8 @@ const BookAppointmentScreen = () => {
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator={false}
                 >
+                    
+
                     <Text style={styles.subtitle}>
                         Schedule an online appointment with trusted professionals. Let us help
                         you with personalized support tailored to your needs.
@@ -449,6 +466,7 @@ const BookAppointmentScreen = () => {
                                 onChangeText={(text) => setAppointmentData({ ...appointmentData, name: text })}
                                 placeholder="Enter your full name"
                                 editable={!loading}
+                                placeholderTextColor="#999"
                             />
                         </View>
 
@@ -511,6 +529,7 @@ const BookAppointmentScreen = () => {
                                 onChangeText={(text) => setAppointmentData({ ...appointmentData, purpose: text })}
                                 placeholder="e.g., Weight loss, Diabetes management"
                                 editable={!loading}
+                                placeholderTextColor="#999"
                             />
                             <Text style={styles.purposeHint}>
                                 Choose a purpose to help us match the right nutritionist.
@@ -533,6 +552,7 @@ const BookAppointmentScreen = () => {
                                 keyboardType="number-pad"
                                 maxLength={2}
                                 editable={!loading}
+                                placeholderTextColor="#999"
                             />
                             {appointmentData.age && (parseInt(appointmentData.age) < 18 || parseInt(appointmentData.age) > 99) && (
                                 <Text style={styles.errorText}>
@@ -604,41 +624,40 @@ const BookAppointmentScreen = () => {
 
                     <Text style={styles.sectionTitle}>Contact Details</Text>
                     <View style={styles.card}>
-                        <View style={styles.inputContainer}>
-                            <Text style={styles.inputLabel}>Email Address</Text>
-                            <TextInput
-                                style={styles.input}
-                                value={appointmentData.email}
-                                onChangeText={(text) => setAppointmentData({ ...appointmentData, email: text })}
-                                placeholder="Enter your email"
-                                keyboardType="email-address"
-                                autoCapitalize="none"
-                                editable={!loading}
-                            />
-                        </View>
-
-                        <View style={styles.inputContainer}>
-                            <Text style={styles.inputLabel}>Phone Number*</Text>
-                            <View style={styles.phoneRow}>
-                                <Text style={styles.countryCode}>+91</Text>
-                                <TextInput
-                                    style={styles.phoneInput}
-                                    value={appointmentData.phone.replace('+91 ', '')}
-                                    onChangeText={(text) => {
-                                        const numericText = text.replace(/[^0-9]/g, '');
-                                        setAppointmentData({ ...appointmentData, phone: `+91 ${numericText}` });
-                                    }}
-                                    placeholder="Enter your phone number" keyboardType="number-pad"
-                                    maxLength={10}
-                                    editable={false}
-                                />
-                                <View style={styles.verifiedBadge}>
-                                    <Ionicons name="checkmark-circle" size={14} color="#0f9d58" />
-                                    <Text style={styles.verifiedText}>Verified</Text>
-                                </View>
-                            </View>
-                        </View>
-
+                      <View style={styles.inputContainer}>
+    <Text style={styles.inputLabel}>Email Address</Text>
+    <TextInput
+        style={[styles.input, styles.disabledInput]}
+        value={appointmentData.email}
+        onChangeText={(text) => setAppointmentData({ ...appointmentData, email: text })}
+        placeholder="Enter your email"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        editable={false}  // <-- false kar diya
+        placeholderTextColor="#999"
+    />
+</View>
+<View style={styles.inputContainer}>
+    <Text style={styles.inputLabel}>Phone Number*</Text>
+    <View style={styles.phoneRow}>
+        <View style={styles.countryCodeWrapper}>
+            <Text style={styles.countryCode}>+91</Text>
+        </View>
+        <TextInput
+            style={[styles.phoneInput, styles.disabledInput]}
+            value={appointmentData.phone.replace('+91 ', '')}
+            onChangeText={(text) => {
+                const numericText = text.replace(/[^0-9]/g, '');
+                setAppointmentData({ ...appointmentData, phone: `+91 ${numericText}` });
+            }}
+            placeholder="Enter your phone number" 
+            keyboardType="number-pad"
+            maxLength={10}
+            editable={false}  // <-- false kar diya
+            placeholderTextColor="#999"
+        />
+    </View>
+</View>
                         <View style={styles.inputContainer}>
                             <Text style={styles.inputLabel}>Comments (Optional)</Text>
                             <TextInput
@@ -649,6 +668,7 @@ const BookAppointmentScreen = () => {
                                 value={appointmentData.comments}
                                 onChangeText={(text) => setAppointmentData({ ...appointmentData, comments: text })}
                                 editable={!loading}
+                                placeholderTextColor="#999"
                             />
                         </View>
                     </View>
@@ -676,6 +696,8 @@ const BookAppointmentScreen = () => {
                     <Text style={styles.footerText}>
                         Please review your details carefully before confirming the appointment. Once confirmed, rescheduling or cancellation will not be available.
                     </Text>
+
+                    <View style={styles.bottomSpacer} />
                 </ScrollView>
             </View>
 
@@ -687,9 +709,6 @@ const BookAppointmentScreen = () => {
                     onChange={pickerMode === "date" ? onDateChange : onTimeChange}
                     minimumDate={pickerMode === "date" ? new Date() : undefined}
                     minuteInterval={30}
-                    {...(pickerMode === "time" && Platform.OS === 'ios' && date.toDateString() === new Date().toDateString() ? {
-                        minimumDate: new Date(Date.now() + 30 * 60000)
-                    } : {})}
                 />
             )}
         </SafeAreaView>
@@ -699,77 +718,104 @@ const BookAppointmentScreen = () => {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: "#FFF",
+        backgroundColor: "#F8F8F8",
     },
     container: {
         flex: 1,
-        backgroundColor: "#FFF",
-        position: 'relative',
-    }, fixedHeader: {
+        backgroundColor: "#F8F8F8",
+    },
+    fixedHeader: {
         position: "absolute",
         top: 0,
         left: 0,
         right: 0,
         zIndex: 10,
-        backgroundColor: "#FFF",
+        paddingTop: STATUSBAR_HEIGHT + 8,
+        minHeight: HEADER_HEIGHT,
+        paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingTop: STATUSBAR_HEIGHT + 8,
-        paddingBottom: 16,
+        backgroundColor: "#F8F8F8",
+        paddingBottom: 12,
         borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
+        borderBottomColor: "#F0F0F0",
+    },
+    backBtn: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        backgroundColor: "#fff",
+        justifyContent: "center",
+        alignItems: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 2,
+        flexShrink: 0,
     },
     headerCenter: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
+        paddingHorizontal: 8,
     },
     headerRight: {
         width: 34,
-    },
-
-   scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 70, 
-},
-    headerTextWrapper: {
-        marginLeft: 10,
-    },
-    backButton: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        backgroundColor: "#f6fbf9",
-        alignItems: "center",
-        justifyContent: "center",
+        flexShrink: 0,
     },
     headerTitle: {
-        fontSize: 26,
+        fontSize: Platform.OS === 'android' ? 18 : 22,
         fontWeight: "700",
-        color: "#222",
+        color: "#111",
         textAlign: "center",
     },
-
     headerSubTitle: {
-        fontSize: 12,
-        color: "#0f9d58",
+        fontSize: Platform.OS === 'android' ? 9 : 11,
+        color: "#58B86C",
         fontWeight: "600",
-        marginTop: 2,
+        marginTop: 1,
+        textAlign: "center",
+    },
+    scrollContent: {
+        paddingTop: SCROLL_TOP_PADDING + 10,
+        paddingHorizontal: HORIZONTAL_PADDING,
+        paddingBottom: Platform.OS === 'android' ? 40 : 10,
+    },
+    progressWrap: {
+        backgroundColor: "#F1F1F1",
+        borderRadius: 18,
+        padding: 16,
+        marginBottom: 22,
+        marginTop: 10,
+    },
+    progressBg: {
+        height: 4,
+        backgroundColor: "#DDD",
+        borderRadius: 10,
+        overflow: "hidden",
+    },
+    progressFill: {
+        height: "100%",
+        backgroundColor: "#58B86C",
+        borderRadius: 10,
+    },
+    stepText: {
+        marginTop: 10,
+        fontSize: 11,
+        color: "#999",
         textAlign: "center",
     },
     subtitle: {
         fontSize: 14,
-        color: "#6B7280",
+        color: "#666",
         lineHeight: 20,
-        marginBottom: 20,
-        marginTop:20
+        marginBottom: 16,
     },
     noticeBox: {
         flexDirection: "row",
-        backgroundColor: "#E7F6EF",
+        backgroundColor: "#E8F5E9",
         padding: 14,
         borderRadius: 10,
         gap: 10,
@@ -778,14 +824,14 @@ const styles = StyleSheet.create({
     },
     noticeText: {
         fontSize: 13,
-        color: "#0f9d58",
+        color: "#2E7D32",
         flex: 1,
         lineHeight: 18,
     },
     sectionTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#0f1724",
+        color: "#111",
         marginBottom: 12,
     },
     card: {
@@ -795,10 +841,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         marginBottom: 24,
         borderWidth: 1,
-        borderColor: "#E5E7EB",
+        borderColor: "#ECECEC",
     },
     amountCard: {
-        backgroundColor: "#E7F6EF",
+        backgroundColor: "#E8F5E9",
         borderRadius: 12,
         padding: 16,
         marginBottom: 20,
@@ -806,7 +852,7 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#0f9d58",
+        borderColor: "#58B86C",
     },
     amountLabel: {
         fontSize: 16,
@@ -815,7 +861,7 @@ const styles = StyleSheet.create({
     },
     amountValue: {
         fontSize: 24,
-        color: "#0f9d58",
+        color: "#58B86C",
         fontWeight: "700",
     },
     inputContainer: {
@@ -823,39 +869,39 @@ const styles = StyleSheet.create({
     },
     inputLabel: {
         fontSize: 14,
-        color: "#374151",
-        marginBottom: 8,
-        fontWeight: "600",
+        color: "#9A9A9A",
+        marginBottom: 7,
+        fontWeight: "500",
     },
     input: {
-        borderWidth: 1,
-        borderColor: "#D1D5DB",
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
+        height: 48,
+        backgroundColor: "#fff",
+        borderRadius: 10,
+        paddingHorizontal: 14,
         fontSize: 15,
-        color: "#111827",
-        backgroundColor: "#F9FAFB",
+        color: "#111",
+        borderWidth: 1,
+        borderColor: "#ECECEC",
     },
     selectInput: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        height: 48,
+        backgroundColor: "#fff",
+        borderRadius: 10,
+        paddingHorizontal: 14,
         borderWidth: 1,
-        borderColor: "#D1D5DB",
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        backgroundColor: "#F9FAFB",
+        borderColor: "#ECECEC",
     },
     selectText: {
         fontSize: 15,
-        color: "#111827",
+        color: "#111",
         fontWeight: "500",
     },
     placeholderText: {
         fontSize: 15,
-        color: "#9CA3AF",
+        color: "#999",
     },
     modeRow: {
         flexDirection: "row",
@@ -869,16 +915,22 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: "#0f9d58",
+        borderColor: "#58B86C",
         flex: 1,
         justifyContent: "center",
+        backgroundColor: "#fff",
     },
+    disabledInput: {
+    backgroundColor: '#F5F5F5',
+    color: '#666',
+    opacity: 0.8,
+},
     modeActive: {
-        backgroundColor: "#0f9d58",
+        backgroundColor: "#58B86C",
     },
     modeText: {
         fontSize: 14,
-        color: "#0f9d58",
+        color: "#58B86C",
         fontWeight: "600",
     },
     modeTextActive: {
@@ -886,79 +938,82 @@ const styles = StyleSheet.create({
     },
     purposeHint: {
         fontSize: 12,
-        color: "#6B7280",
+        color: "#999",
         marginTop: 6,
         fontStyle: 'italic',
     },
     dateHint: {
         fontSize: 12,
-        color: "#6B7280",
+        color: "#999",
         marginBottom: 8,
         fontStyle: 'italic',
     },
-    genderRow: {
-        flexDirection: "row",
-        gap: 12,
-    },
-    genderButton: {
-        paddingVertical: 12,
-        paddingHorizontal: 20,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: "#CBD5E1",
-        flex: 1,
-        alignItems: "center",
-    },
-    genderActive: {
-        backgroundColor: "#0f9d58",
-        borderColor: "#0f9d58",
-    },
-    genderText: {
-        fontSize: 14,
-        color: "#374151",
-        fontWeight: "600",
-    },
-    genderTextActive: {
-        color: "#fff",
-    },
+  genderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between", // This creates equal space between buttons
+    gap: 8, // Small gap between buttons
+},
+genderButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    flex: 1, // Each button takes equal space
+    alignItems: "center",
+    backgroundColor: "#fff",
+    height: 35,
+    justifyContent: "center",
+    marginHorizontal: 4, // Small margin on each side
+},
+genderActive: {
+    backgroundColor: "#58B86C",
+    borderColor: "#58B86C",
+},
+genderText: {
+    fontSize: 14,
+    color: "#374151",
+    fontWeight: "600",
+},
+genderTextActive: {
+    color: "#fff",
+},
     phoneRow: {
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#D1D5DB",
-        borderRadius: 8,
-        backgroundColor: "#F9FAFB",
-        paddingHorizontal: 16,
+        borderColor: "#ECECEC",
+        borderRadius: 10,
+        backgroundColor: "#fff",
+        overflow: "hidden",
+        height: 48,
+    },
+    countryCodeWrapper: {
+        width: 50,
+        height: "100%",
+        backgroundColor: "#F5F5F5",
+        justifyContent: "center",
+        alignItems: "center",
+        borderRightWidth: 1,
+        borderRightColor: "#ECECEC",
     },
     countryCode: {
-        fontSize: 15,
-        color: "#111827",
-        marginRight: 8,
-        fontWeight: "600",
+        fontSize: 14,
+        fontWeight: "500",
+        color: "#111",
     },
     phoneInput: {
         flex: 1,
+        height: "100%",
+        paddingHorizontal: 14,
         fontSize: 15,
-        paddingVertical: 14,
-        color: "#111827",
-    },
-    verifiedBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        backgroundColor: "#E7F6EF",
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 12,
-    },
-    verifiedText: {
-        fontSize: 11,
-        color: "#0f9d58",
-        fontWeight: "600",
+        borderWidth: 0,
+        backgroundColor: "transparent",
     },
     textArea: {
         height: 100,
         textAlignVertical: "top",
+        paddingTop: 12,
     },
     errorText: {
         fontSize: 12,
@@ -967,17 +1022,17 @@ const styles = StyleSheet.create({
         fontWeight: "500",
     },
     confirmButton: {
-        backgroundColor: "#0f9d58",
+        backgroundColor: "#58B86C",
         paddingVertical: 16,
         borderRadius: 12,
         alignItems: "center",
         marginTop: 8,
         marginBottom: 16,
-        shadowColor: "#0f9d58",
+        shadowColor: "#58B86C",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
+        shadowOpacity: 0.3,
         shadowRadius: 8,
-        elevation: 4,
+        elevation: 5,
     },
     confirmButtonDisabled: {
         backgroundColor: "#9dc8aa",
@@ -989,11 +1044,16 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
     footerText: {
-        fontSize: 14,
-        color: "#6B7280",
+        fontSize: 13,
+        color: "#999",
         textAlign: "center",
         marginTop: 8,
         lineHeight: 18,
+        marginBottom: 8,
+        paddingHorizontal: 4,
+    },
+    bottomSpacer: {
+        height: Platform.OS === 'android' ? 50 : 30,
     },
 });
 

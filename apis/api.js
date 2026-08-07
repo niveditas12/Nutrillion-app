@@ -59,6 +59,8 @@ export const GET_UNREAD_COUNT = "/api/notifications/unread-count";
 export const MARK_NOTIFICATION_READ = "/api/notifications/read";
 export const MARK_ALL_NOTIFICATIONS_READ = "/api/notifications/read-all";
 export const HYDRATION_LOG = "/api/hydration/log";
+export const GET_FINAL_ASSESSMENT = "/api/courses/my-assessment-final";
+export const GET_CERTIFICATE_LIST = "/api/users/certificatelist";
 
 export const sendOtp = async (phoneNumber) => {
     try {
@@ -725,5 +727,42 @@ export const addHydrationLog = async (amount_ml, source = "glass", date = null) 
       error: error.response?.data?.error || error.message,
       status: error.response?.status
     };
+  }
+};
+export const getFinalAssessment = async (courseSlug) => {
+  try {
+    const response = await api.get(`${GET_FINAL_ASSESSMENT}/${courseSlug}`);
+    return response.data;
+  } catch (error) {
+    console.error("Get Final Assessment Error:", {
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+      courseSlug: courseSlug
+    });
+
+    const customError = new Error(error.response?.data?.message || "Failed to fetch final assessment");
+    customError.response = error.response;
+    customError.status = error.response?.status;
+    throw customError;
+  }
+};
+export const getCertificateList = async (page = 1, limit = 10) => {
+  try {
+    const response = await api.get(`${GET_CERTIFICATE_LIST}?page=${page}&limit=${limit}`);
+    return response.data;
+  } catch (error) {
+    console.error("Get Certificate List Error:", {
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+      page: page,
+      limit: limit
+    });
+
+    const customError = new Error(error.response?.data?.message || "Failed to fetch certificate list");
+    customError.response = error.response;
+    customError.status = error.response?.status;
+    throw customError;
   }
 };

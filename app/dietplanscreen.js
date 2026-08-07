@@ -8,16 +8,35 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
-    StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
     View
 } from "react-native";
 import { getDietPlanDashboard } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 
 const { width, height } = Dimensions.get('window');
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight(); 
+
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
 
 const DietPlan = () => {
     const router = useRouter();
@@ -51,22 +70,28 @@ const DietPlan = () => {
                 }
 
                 if (response.data?.current_day?.meals) {
-                    const formattedMeals = response.data.current_day.meals.map(meal => ({
-                        title: meal.category || "Meal",
-                        time: meal.meal_time || getMealTime(meal.category),
-                        kcal: `${meal.items?.[0]?.calories || 0} kcal`,
-                        items: meal.items?.map(item => item.name) || [],
-                        icon: getMealIcon(meal.category),
-                        done: false,
-                        category: meal.category,
-                        description: meal.items?.[0]?.description || "",
-                        calories: meal.items?.[0]?.calories || 0,
-                        protein: meal.items?.[0]?.protein || 0,
-                        carbs: meal.items?.[0]?.carbs || 0,
-                        fat: meal.items?.[0]?.fat || 0,
-                        image_url: meal.items?.[0]?.image_url,
-                        recipe_items: meal.items?.[0]?.recipe_items || []
-                    }));
+                    const formattedMeals = response.data.current_day.meals.map((meal, index) => {
+                        // Get first item or use meal data
+                        const firstItem = meal.items?.[0] || {};
+                        return {
+                            id: meal.id || `${meal.category}-${index}`,
+                            title: meal.category || "Meal",
+                            time: meal.meal_time || getMealTime(meal.category),
+                            kcal: `${firstItem.calories || 0} kcal`,
+                            items: meal.items?.map(item => item.name) || [firstItem.name || "Meal"],
+                            icon: getMealIcon(meal.category),
+                            done: false,
+                            category: meal.category,
+                            description: firstItem.description || "",
+                            calories: firstItem.calories || 0,
+                            protein: firstItem.protein || 0,
+                            carbs: firstItem.carbs || 0,
+                            fat: firstItem.fat || 0,
+                            image_url: firstItem.image_url,
+                            recipe_items: firstItem.recipe_items || [],
+                            uniqueKey: `${meal.category}-${index}-${Date.now()}`
+                        };
+                    });
                     setMeals(formattedMeals);
                 }
             } else {
@@ -86,7 +111,7 @@ const DietPlan = () => {
             'Lunch': '1:30 PM',
             'Evening Snack': '4:30 PM',
             'Dinner': '7:30 PM',
-            'Snack': '4:30 PM'
+            'Snack': '10:30 AM'
         };
         return times[category] || '12:00 PM';
     };
@@ -116,22 +141,27 @@ const DietPlan = () => {
     const updateMealsForDay = (index) => {
         const dayData = dietData?.all_days?.[index];
         if (dayData?.meals) {
-            const formattedMeals = dayData.meals.map(meal => ({
-                title: meal.category || "Meal",
-                time: meal.meal_time || getMealTime(meal.category),
-                kcal: `${meal.calories || 0} kcal`,
-                items: meal.recipe_items?.map(item => item.food_name) || [meal.name],
-                icon: getMealIcon(meal.category),
-                done: false,
-                category: meal.category,
-                description: meal.description || "",
-                calories: meal.calories || 0,
-                protein: meal.protein || 0,
-                carbs: meal.carbs || 0,
-                fat: meal.fat || 0,
-                image_url: meal.image_url,
-                recipe_items: meal.recipe_items || []
-            }));
+            const formattedMeals = dayData.meals.map((meal, idx) => {
+                const firstItem = meal.items?.[0] || {};
+                return {
+                    id: meal.id || `${meal.category}-${idx}`,
+                    title: meal.category || "Meal",
+                    time: meal.meal_time || getMealTime(meal.category),
+                    kcal: `${firstItem.calories || 0} kcal`,
+                    items: meal.items?.map(item => item.name) || [firstItem.name || "Meal"],
+                    icon: getMealIcon(meal.category),
+                    done: false,
+                    category: meal.category,
+                    description: firstItem.description || "",
+                    calories: firstItem.calories || 0,
+                    protein: firstItem.protein || 0,
+                    carbs: firstItem.carbs || 0,
+                    fat: firstItem.fat || 0,
+                    image_url: firstItem.image_url,
+                    recipe_items: firstItem.recipe_items || [],
+                    uniqueKey: `${meal.category}-${idx}-${Date.now()}`
+                };
+            });
             setMeals(formattedMeals);
         }
     };
@@ -345,7 +375,7 @@ const DietPlan = () => {
 
                     {meals.length > 0 ? (
                         meals.map((meal, index) => (
-                            <View key={index} style={styles.mealCard}>
+                            <View key={meal.uniqueKey || index} style={styles.mealCard}>
                                 <View style={styles.mealTop}>
                                     <View style={styles.iconBox}>
                                         <Ionicons
@@ -419,15 +449,15 @@ const DietPlan = () => {
 };
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: "#F7F7F7",
-    },
-   container: {
+   safeArea: {
     flex: 1,
-    backgroundColor: "#F7F7F7",
+    backgroundColor: "#FFF",
+  },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFF",
     position: 'relative', 
-},
+  },
     centerContainer: {
         flex: 1,
         justifyContent: "center",
@@ -475,23 +505,26 @@ const styles = StyleSheet.create({
         color: "#98a19b",
         textAlign: "center",
     },
+  fixedHeader: {
+        position: 'absolute', 
+        top: 0, 
+        left: 0, 
+        right: 0, 
+        zIndex: 10, 
+        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+        paddingHorizontal: 20,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#ffff",
+        borderBottomColor: "#F0F0F0",
+    },
     
-   fixedHeader: {
-    position: 'absolute', 
-    top: 0, 
-    left: 0, 
-    right: 0, 
-    zIndex: 10, 
-    height: STATUSBAR_HEIGHT + 50, 
-    paddingTop: STATUSBAR_HEIGHT + 8, 
-    paddingHorizontal: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#F7F7F7",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-},
+    scrollContent: {
+        paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+        paddingHorizontal: 16,
+        paddingBottom: 55,
+    },
     backBtn: {
         width: 34,
         height: 34,
@@ -505,31 +538,24 @@ const styles = StyleSheet.create({
         shadowRadius: 2,
         elevation: 2,
     },
-    
     headerTitle: {
         fontSize: 26,
         fontWeight: "700",
         color: "#111"
     },
-    
     scrollView: {
         flex: 1,
-        backgroundColor: "#F7F7F7",
+        backgroundColor: "#ffff",
     },
-    
- scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 58,
-    paddingHorizontal: 16,
-    paddingBottom: 30,
-},
-   activeCard: {
-    backgroundColor: "#58b96b",
-    borderRadius: 10,
-    padding: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 14,
-},
+   
+    activeCard: {
+        backgroundColor: "#58b96b",
+        borderRadius: 10,
+        padding: 16,
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginBottom: 14,
+    },
     activeText: {
         color: "#d9ffe3",
         fontSize: 10,
@@ -710,6 +736,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#eefaf1",
         alignItems: "center",
         justifyContent: "center"
+        
     },
     mealTitle: {
         fontWeight: "600",
@@ -759,6 +786,7 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: "#f0f0f0",
         paddingLeft: 50,
+
     },
     nutritionItem: {
         alignItems: "center",

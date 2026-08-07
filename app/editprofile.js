@@ -52,6 +52,13 @@ const InputField = memo(
     }
 );
 
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return STATUSBAR_HEIGHT + 0; 
+  } else {
+    return STATUSBAR_HEIGHT + 70; 
+  }
+};
 const EditProfileScreen = () => {
     const router = useRouter();
     const { showToast } = useToast();
@@ -825,7 +832,7 @@ const styles = StyleSheet.create({
 scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 70, // ✅ ADD
+    paddingTop: getScrollPaddingTop(), // ✅ Platform ke hisaab se
     paddingBottom: 30,
 },
     loadingContainer: {

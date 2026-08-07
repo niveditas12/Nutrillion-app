@@ -9,15 +9,30 @@ const STORAGE_KEYS = {
 
 export const storeAuthData = async (responseData) => {
     try {
+        // Specific fields extract karo
+        const userData = {
+            name: responseData.data.name || '',
+            email: responseData.data.email || '',
+            phone: responseData.data.phone || '',
+            age: responseData.data.age || '',
+            gender: responseData.data.gender || '',
+            // Agar aur fields chahiye to neeche add karo
+            status: responseData.data.status,
+            role: responseData.data.role,
+            profile_img: responseData.data.profile_img,
+            profile_complete_status: responseData.data.profile_complete_status,
+        };
+
         const authData = {
             token: responseData.token,
-            user: responseData.data,
-            isLoggedIn: true
+            user: userData,
+            isLoggedIn: true,
+            loginTimestamp: Date.now()
         };
         
         await AsyncStorage.multiSet([
             [STORAGE_KEYS.USER_TOKEN, responseData.token],
-            [STORAGE_KEYS.USER_DATA, JSON.stringify(responseData.data)],
+            [STORAGE_KEYS.USER_DATA, JSON.stringify(userData)],
             [STORAGE_KEYS.AUTH_DATA, JSON.stringify(authData)],
             [STORAGE_KEYS.IS_LOGGED_IN, JSON.stringify(true)]
         ]);
@@ -36,7 +51,6 @@ export const saveToken = async (token) => {
     console.log("Error saving token", e);
   }
 };
-
 
 export const getToken = async () => {
     try {
@@ -109,8 +123,6 @@ export const clearAuthData = async () => {
             STORAGE_KEYS.AUTH_DATA,
             STORAGE_KEYS.IS_LOGGED_IN
         ]);
-
-                
         return true;
     } catch (error) {
         console.error('Error clearing auth data:', error);

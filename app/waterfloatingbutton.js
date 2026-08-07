@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   fabContainer: {
     position: "absolute",
     right: 20,
-    bottom: 70, 
+    bottom: 120, 
     zIndex: 999,
     elevation: 12,
   },

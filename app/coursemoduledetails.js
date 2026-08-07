@@ -1,7 +1,9 @@
-import { AntDesign, MaterialCommunityIcons } from "@expo/vector-icons";
+import { AntDesign } from "@expo/vector-icons";
+import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -48,6 +50,7 @@ export default function CourseModuleDetails() {
   const [videoError, setVideoError] = useState(false);
   const [isControlsVisible, setIsControlsVisible] = useState(true);
   const [controlsTimeout, setControlsTimeout] = useState(null);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const videoId = params.videoId;
   const videoTitle = params.videoTitle || 'Video';
@@ -74,6 +77,24 @@ export default function CourseModuleDetails() {
 
   const [currentModuleIdx, setCurrentModuleIdx] = useState(moduleIndex);
   const [currentVideoIdx, setCurrentVideoIdx] = useState(selectedVideoIndex);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') {
+        ScreenCapture.preventScreenCaptureAsync()
+          .then(() => console.log(' Screenshot prevention activated on CourseModuleDetails'))
+          .catch(err => console.warn(' Screen capture error:', err.message));
+      }
+      
+      return () => {
+        if (Platform.OS !== 'web') {
+          ScreenCapture.allowScreenCaptureAsync()
+            .then(() => console.log(' Screenshot prevention deactivated on CourseModuleDetails'))
+            .catch(err => console.warn(' Screen capture error:', err.message));
+        }
+      };
+    }, [])
+  );
 
   const player = useVideoPlayer(videoUrl, player => {
     player.loop = false;
@@ -422,11 +443,13 @@ export default function CourseModuleDetails() {
   };
 
   const navigateToQuiz = () => {
+    if (isNavigating) return;
     closeModal();
     if (!assessmentId) {
       Alert.alert('No Quiz Available', 'This module does not have a quiz.');
       return;
     }
+    setIsNavigating(true);
     router.push({
       pathname: '/quizscreen',
       params: {
@@ -436,14 +459,30 @@ export default function CourseModuleDetails() {
         moduleIndex: moduleIndex,
       }
     });
+    setTimeout(() => {
+      setIsNavigating(false);
+    }, 500);
   };
 
   const navigateToMyCourses = () => {
+    if (isNavigating) return;
+    setIsNavigating(true);
     closeModal();
-    router.push('/mycoursesscreen');
+    router.push({
+      pathname: '/coursemodule',
+      params: {
+        courseId: courseData?.id || params.courseId || '',
+        courseSlug: courseData?.slug || params.courseSlug || '',
+        courseTitle: courseData?.title || params.courseTitle || ''
+      }
+    });
+    setTimeout(() => {
+      setIsNavigating(false);
+    }, 500);
   };
 
   const navigateToVideo = (moduleIdx, videoIdx) => {
+    if (isNavigating) return;
     if (!courseData) return;
 
     const module = courseData.modules[moduleIdx];
@@ -451,6 +490,8 @@ export default function CourseModuleDetails() {
 
     const video = module.videos[videoIdx];
     if (!video || !video.file_url) return;
+
+    setIsNavigating(true);
 
     if (progress > 0 && videoId) {
       saveProgress(progress, currentTime);
@@ -486,9 +527,14 @@ export default function CourseModuleDetails() {
         selectedVideoIndex: videoIdx,
       }
     });
+
+    setTimeout(() => {
+      setIsNavigating(false);
+    }, 500);
   };
 
   const goToPrevVideo = () => {
+    if (isNavigating) return;
     if (!courseData) return;
 
     const modules = courseData.modules;
@@ -519,6 +565,7 @@ export default function CourseModuleDetails() {
   };
 
   const goToNextVideo = () => {
+    if (isNavigating) return;
     if (!courseData) return;
 
     const modules = courseData.modules;
@@ -557,13 +604,7 @@ export default function CourseModuleDetails() {
       onPress: navigateToMyCourses,
     },
     {
-      icon: (
-        <MaterialCommunityIcons
-          name="help-circle-outline"
-          size={22}
-          color="#F59E0B"
-        />
-      ),
+      icon: <Icon name="book" size={24} color="#F59E0B" />,
       title: "Take Module Quiz",
       subtitle: "Test your understanding after this lesson",
       onPress: navigateToQuiz,
@@ -804,7 +845,7 @@ export default function CourseModuleDetails() {
             <View style={styles.quizCard}>
               <View style={styles.quizLeft}>
                 <View style={styles.quizIconContainer}>
-                  <MaterialIcons name="quiz" size={22} color="#ffff" />
+                  <Icon name="book" size={22} color="#ffff" />
                 </View>
                 <View>
                   <Text style={styles.quizTitle}>Module Quiz</Text>

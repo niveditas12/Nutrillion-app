@@ -13,11 +13,14 @@ import {
   View
 } from "react-native";
 import { getProgram } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();     
 const HealthPackagesScreen = () => {
   const router = useRouter();
   const [programs, setPrograms] = useState([]);
@@ -309,7 +312,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
+     paddingTop: STATUSBAR_HEIGHT + 8,  // ✅ Dynamic
+  height: HEADER_HEIGHT,   
   },
   hello: {
     fontSize: 26,
@@ -325,7 +329,7 @@ const styles = StyleSheet.create({
 
   scrollContent: {
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 120,
+  paddingTop: SCROLL_TOP_PADDING,    // ✅ Dynamic
     paddingBottom: 30,
   },
 

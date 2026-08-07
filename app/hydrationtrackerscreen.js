@@ -22,6 +22,24 @@ import BottomNavigator from "../components/BottomNavigator";
 const { height } = Dimensions.get("window");
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+   return 60; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
+
 export default function HydrationTrackerScreen() {
   const router = useRouter();
 
@@ -232,12 +250,48 @@ export default function HydrationTrackerScreen() {
     return `${ml} ml`;
   };
 
+  // ✅ FIXED: Period label with proper AM/PM handling
   const getPeriodLabel = (time) => {
     if (!time) return "";
-    const hour = parseInt(time.split(":")[0]);
-    if (hour < 12) return "Morning";
-    if (hour < 17) return "Afternoon";
-    return "Evening";
+
+    try {
+      // Agar time "01:05 PM" format mein hai
+      if (time.includes('AM') || time.includes('PM')) {
+        const [timePart, ampm] = time.split(' ');
+        const [hourStr] = timePart.split(':');
+        let hour = parseInt(hourStr);
+
+        // Convert to 24-hour format
+        if (ampm === 'PM' && hour !== 12) {
+          hour += 12;
+        } else if (ampm === 'AM' && hour === 12) {
+          hour = 0;
+        }
+
+        if (hour < 12) return "Morning";
+        if (hour < 17) return "Afternoon";
+        return "Evening";
+      }
+
+      // Agar time "HH:MM" format mein hai (24-hour)
+      if (time.includes(':')) {
+        const hour = parseInt(time.split(":")[0]);
+        if (hour < 12) return "Morning";
+        if (hour < 17) return "Afternoon";
+        return "Evening";
+      }
+
+      return "";
+    } catch (error) {
+      console.error("Error parsing time:", error);
+      return "";
+    }
+  };
+
+  // ✅ FIXED: Time formatting
+  const formatTime = (timeString) => {
+    if (!timeString) return "";
+    return timeString; // API se already formatted aa raha hai
   };
 
   if (loading) {
@@ -313,21 +367,27 @@ export default function HydrationTrackerScreen() {
 
           <View style={styles.contentRow}>
             <View style={styles.progressWrapper}>
+
               <View style={styles.progressCircle}>
                 <View style={styles.progressRing}>
                   <View
                     style={[
                       styles.progressFillRing,
                       {
-                        transform: [{ rotate: `${(todaySummary.percentage / 100) * 360}deg` }],
-                        borderColor: '#fff',
+                        transform: [
+                          {
+                            rotate: `${Math.min((todaySummary.percentage / 100) * 360, 360)}deg`
+                          }
+                        ],
                       }
                     ]}
                   />
                 </View>
                 <View style={styles.progressText}>
                   <Text style={styles.percent}>{Math.round(todaySummary.percentage)}%</Text>
-                  <Text style={styles.progressLabel}>Complete</Text>
+                  <Text style={styles.progressLabel}>
+                    {todaySummary.percentage >= 100 ? 'Completed ' : 'Remaining'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -380,43 +440,43 @@ export default function HydrationTrackerScreen() {
         <View style={styles.glassSectionWrapper}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>TODAY'S GLASSES</Text>
-            <View style={styles.glassCountBadge}>
+            {/* <View style={styles.glassCountBadge}>
               <Text style={styles.glassCountText}>{todaySummary.glass_count}</Text>
-            </View>
+            </View> */}
           </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.glassScroll}
-          >
-            {glassOptions.map((option, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.glassCard,
-                  index < todaySummary.glass_count && styles.activeGlass,
-                ]}
-              >
-                <Ionicons
-                  name="water-outline"
-                  size={22}
-                  color={index < todaySummary.glass_count ? "#169FD8" : "#C8CDD2"}
-                />
-                <Text
-                  style={[
-                    styles.glassAmount,
-                    index < todaySummary.glass_count && { color: "#169FD8" },
-                  ]}
-                >
-                  {option}ml
-                </Text>
-                <Text style={styles.glassTime}>
-                  {index < todayLogs.length ? todayLogs[index]?.time || "" : ""}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+<ScrollView
+  horizontal
+  showsHorizontalScrollIndicator={false}
+  style={styles.glassScroll}
+>
+  {/* ✅ Map through todayLogs instead of glassOptions */}
+  {todayLogs.map((log, index) => (
+    <TouchableOpacity
+      key={log.id || index}
+      style={[
+        styles.glassCard,
+        index < todaySummary.glass_count && styles.activeGlass,
+      ]}
+    >
+      <Ionicons
+        name="water-outline"
+        size={22}
+        color={index < todaySummary.glass_count ? "#169FD8" : "#C8CDD2"}
+      />
+      <Text
+        style={[
+          styles.glassAmount,
+          index < todaySummary.glass_count && { color: "#169FD8" },
+        ]}
+      >
+        {log.amount_ml}ml
+      </Text>
+      <Text style={styles.glassTime}>
+        {log.time || ""}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</ScrollView>
         </View>
 
         <View style={styles.quickAddSectionWrapper}>
@@ -584,16 +644,14 @@ export default function HydrationTrackerScreen() {
               <Text style={styles.logViewAll}>View All</Text>
             </TouchableOpacity>
           </View>
-
           {todayLogs.map((item) => {
-            const time = item.time || new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const time = item.time || formatTime(item.date);
             return (
               <View key={item.id} style={styles.logCard}>
                 <View style={styles.logLeft}>
                   <View style={styles.logIconContainer}>
                     <Ionicons name="water-outline" size={18} color="#00A6E7" />
                   </View>
-
                   <View>
                     <Text style={styles.logAmountText}>
                       {item.amount_ml} ml · {item.source || "Glass"}
@@ -601,8 +659,7 @@ export default function HydrationTrackerScreen() {
                     <Text style={styles.logTimeText}>{time}</Text>
                   </View>
                 </View>
-
-                <Text style={styles.logPeriod}>{getPeriodLabel(time)}</Text>
+                <Text style={styles.logPeriod}>{getPeriodLabel(item.time)}</Text>
               </View>
             );
           })}
@@ -659,11 +716,11 @@ export default function HydrationTrackerScreen() {
 }
 
 const styles = StyleSheet.create({
-container: {
+  container: {
     flex: 1,
     backgroundColor: "#F5F8FA",
-    position: 'relative', 
-},
+    position: 'relative',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -721,29 +778,33 @@ container: {
     color: '#9CA3AF',
     marginTop: 4,
   },
-header: {
-    position: 'absolute', 
-    top: 0, 
-    left: 0, 
-    right: 0, 
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     zIndex: 10,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-},
-backButton: {
-    width: 34, 
-    height: 34, 
-    borderRadius: 17, 
+  },
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
+  },
+  backButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-},
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: "700",
@@ -755,18 +816,14 @@ backButton: {
     flexDirection: "row",
   },
   iconButton: {
-    width: 34, 
-    height: 34, 
-    borderRadius: 17, 
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-},
+  },
 
-  scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 58, 
-    paddingBottom: 30,
-},
 
   dateRow: {
     flexDirection: "row",
@@ -802,7 +859,7 @@ backButton: {
     fontSize: 13,
   },
 
-card: {
+  card: {
     marginHorizontal: 16,
     borderRadius: 22,
     padding: 15,
@@ -811,8 +868,8 @@ card: {
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
-    marginTop: 16, 
-},
+    marginTop: 16,
+  },
   cardTitle: {
     color: "#fff",
     fontWeight: "700",
@@ -829,6 +886,8 @@ card: {
     justifyContent: "center",
     alignItems: "center",
   },
+  // Replace the progressRing and progressFillRing styles with:
+
   progressCircle: {
     width: 90,
     height: 90,
@@ -858,6 +917,8 @@ card: {
     borderRadius: 45,
     borderTopColor: "transparent",
     borderRightColor: "transparent",
+    borderBottomColor: "transparent",
+    borderLeftColor: "transparent",
   },
   progressText: {
     justifyContent: "center",
@@ -1022,12 +1083,12 @@ card: {
     elevation: 5,
   },
 
-  quickContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginBottom: 12,
-  },
-
+ quickContainer: {
+  flexDirection: "row",
+  flexWrap: "nowrap", // ✅ wrap se nowrap karein
+  marginBottom: 12,
+  justifyContent: "space-between", // ✅ Saare options spread ho jayenge
+},
   quickBtn: {
     backgroundColor: "#DFF5FD",
     paddingHorizontal: 14,
@@ -1132,7 +1193,7 @@ card: {
   },
 
   statNumber: {
-    fontSize: 20,
+    fontSize: 12,
     fontWeight: "700",
     color: "#23352F",
     marginTop: 8,
@@ -1156,6 +1217,8 @@ card: {
     shadowOpacity: 0.08,
     shadowRadius: 10,
     elevation: 5,
+    marginBottom: 10,
+
   },
 
   chartHeader: {

@@ -13,13 +13,17 @@ import {
 } from "react-native";
 import RenderHtml from 'react-native-render-html';
 import { getTermsConditions } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import BottomNavigator from "../components/BottomNavigator";
 import { useToast } from "../components/contexts/ToastContext";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const CONTENT_WIDTH = width - (HORIZONTAL_PADDING * 2);
-
+// ✅ Dynamic values
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight();
 const PrivacyPolicyScreen = () => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -241,8 +245,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 40,
-    height: 100,
+ paddingTop: STATUSBAR_HEIGHT + 8,  // ✅ Dynamic
+  height: HEADER_HEIGHT,      height: 100,
     borderBottomColor: "#F0F0F0",
     gap: 12, 
   },
@@ -262,7 +266,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 100,
+  paddingTop: SCROLL_TOP_PADDING,    // ✅ Dynamic
     paddingBottom: 30,
   },
   loadingContainer: {

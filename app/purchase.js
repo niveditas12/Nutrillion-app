@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,11 +10,10 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import RazorpayCheckout from "react-native-razorpay";
 import {
@@ -22,14 +21,35 @@ import {
   getMyPurchasesWithPrograms,
   verifyPurchasePayment
 } from "../apis/api";
+import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
 import ProgramPopup from "../components/programPopup";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
+const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const HEADER_HEIGHT = getHeaderHeight(); 
+
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
 
 const Purchases = () => {
   const router = useRouter();
+  const navigation = useNavigation(); 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -291,16 +311,18 @@ const Purchases = () => {
     }
   };
 
-  // ============ BACK BUTTON FIX ============
-  const handleGoBack = () => {
+ const handleGoBack = () => {
     try {
-      if (router.canGoBack()) {
-        router.back();
+      // ✅ Check if navigation can go back
+      if (navigation.canGoBack()) {
+        navigation.goBack();
       } else {
-        router.push('/home');
+        // Fallback to home
+        router.replace('/home');
       }
     } catch (error) {
-      router.push('/home');
+      // Fallback if anything fails
+      router.replace('/home');
     }
   };
 
@@ -607,16 +629,20 @@ const styles = StyleSheet.create({
     left: 0, 
     right: 0, 
     zIndex: 10, 
-    height: STATUSBAR_HEIGHT + 50,
-    paddingTop: STATUSBAR_HEIGHT + 8, 
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+    height: HEADER_HEIGHT,   
     paddingHorizontal: HORIZONTAL_PADDING,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: "#F7F7F7",
-    borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
-},
+  },
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingBottom: 30,
+  },
   
   backBtn: {
     width: 34,
@@ -644,7 +670,7 @@ const styles = StyleSheet.create({
   },
   
  scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 58, 
+  paddingTop: SCROLL_TOP_PADDING,    // ✅ Dynamic
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingBottom: 30,
 },

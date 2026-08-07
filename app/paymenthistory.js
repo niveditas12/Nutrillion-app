@@ -19,6 +19,23 @@ const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 30; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 0; // Android: ~100px
+  }
+};
+
 const PaymentHistoryScreen = () => {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState("Appointments");
@@ -374,7 +391,7 @@ const styles = StyleSheet.create({
         minHeight: 300,
     },
 
-   header: {
+  header: {
     position: 'absolute', 
     top: 0, 
     left: 0, 
@@ -384,12 +401,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 10,
     backgroundColor: "#FFF", 
     borderBottomWidth: 1, 
     borderBottomColor: '#F0F0F0', 
-},
+  },
   backButton: {
     width: 34, 
     height: 34, 
@@ -416,14 +433,13 @@ const styles = StyleSheet.create({
     headerRight: {
         width: 34, 
     },
-
-  tabsWrapper: {
+tabsWrapper: {
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
-    marginTop: STATUSBAR_HEIGHT + 78, 
-},
+    marginTop: getHeaderPaddingTop() + 70, // ✅ Platform-specific
+  },
     tabs: {
         flexDirection: "row",
         gap: 10,
@@ -446,12 +462,12 @@ const styles = StyleSheet.create({
         color: "#FFF",
     },
 
-    scrollContent: {
+   scrollContent: {
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 15, 
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
     paddingBottom: 30,
     flexGrow: 1,
-},
+  },
 
     card: {
         backgroundColor: "#FFF",

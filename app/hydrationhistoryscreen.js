@@ -16,8 +16,25 @@ import {
 } from "react-native";
 import { getHydrationHistory } from "../apis/api";
 import BottomNavigator from "../components/BottomNavigator";
+
 const { height } = Dimensions.get("window");
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight || 30;
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: 60px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
 
 export default function WaterHistoryScreen() {
   const router = useRouter();
@@ -49,6 +66,7 @@ export default function WaterHistoryScreen() {
     partial: 0,
     belowGoal: 0,
   });
+  const [dailyGoal, setDailyGoal] = useState(1500);
 
   useEffect(() => {
     fetchHistoryData();
@@ -65,14 +83,21 @@ export default function WaterHistoryScreen() {
         const data = response.data;
         setHistoryData(data);
 
+        // Set daily goal from data
+        if (data.user_settings?.daily_goal) {
+          setDailyGoal(data.user_settings.daily_goal);
+        }
+
         const now = new Date();
         const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         setCurrentMonth(monthName);
         setCurrentMonthIndex(now.getMonth());
         setCurrentYear(now.getFullYear());
 
-        if (data.daily_breakdown && data.daily_breakdown.length > 0) {
-          const dailyData = data.daily_breakdown;
+        // Use daily_intake from API instead of daily_breakdown
+        if (data.daily_intake && data.daily_intake.length > 0) {
+          const dailyData = data.daily_intake;
+          const goal = data.user_settings?.daily_goal || 1500;
           
           let goalsMet = 0;
           let partial = 0;
@@ -91,30 +116,29 @@ export default function WaterHistoryScreen() {
             if (total > maxDay) maxDay = total;
             if (total < minDay && total > 0) minDay = total;
 
-            const goal = 2500;
             const percentage = Math.min((total / goal) * 100, 100);
             
             if (total >= goal) {
               goalsMet++;
             } else if (total > 0 && total < goal) {
               partial++;
-            } else {
+            } else if (total === 0) {
               belowGoal++;
             }
 
-            const dateObj = new Date(day.date);
-            const dayLabel = dateObj.toLocaleDateString('en-US', { weekday: 'short' }).substring(0, 3);
+            const dayLabel = day.day_of_week || day.day || "";
             
             dailyIntakeForChart.push({
               day: dayLabel,
               total: total,
               percentage: percentage,
-              is_today: dateObj.toDateString() === new Date().toDateString(),
+              is_today: day.is_today || false,
               date: day.date
             });
           });
 
-          const chartData = dailyIntakeForChart.slice(-9);
+          // Get last 7 days for chart
+          const chartData = dailyIntakeForChart.slice(-7);
           setDailyIntakeData(chartData);
 
           setOverviewData({
@@ -122,7 +146,7 @@ export default function WaterHistoryScreen() {
             avgPerDay: daysWithData > 0 ? Math.round(totalIntake / daysWithData) : 0,
             bestDay: maxDay,
             lowestDay: minDay === Infinity ? 0 : minDay,
-            successRate: dailyData.length > 0 ? Math.round((goalsMet / dailyData.length) * 100) : 0,
+            successRate: dailyData.length > 0 ? Math.round((goalsMet / dailyData.filter(d => d.has_data !== false).length) * 100) : 0,
             totalMonth: totalIntake,
           });
 
@@ -132,22 +156,29 @@ export default function WaterHistoryScreen() {
             belowGoal: belowGoal,
           });
 
-          const streak = calculateStreak(dailyData);
-          setStreakStats(streak);
+          // Use streak_stats from API
+          if (data.streak_stats) {
+            setStreakStats({
+              currentStreak: data.streak_stats.current_streak || 0,
+              longestStreak: data.streak_stats.longest_streak || 0,
+              daysOnTrack: data.streak_stats.days_on_track || 0,
+            });
+          }
 
           buildCalendar(now.getMonth(), now.getFullYear(), dailyData);
         } else {
           buildCalendar(new Date().getMonth(), new Date().getFullYear(), []);
         }
 
-        if (data.logs && data.logs.length > 0) {
-          const logs = data.logs.slice(0, 5).map(log => ({
+        // Use recent_logs from API
+        if (data.recent_logs && data.recent_logs.length > 0) {
+          const logs = data.recent_logs.slice(0, 5).map(log => ({
             id: log.id,
             amount_ml: log.amount_ml,
             source: log.source || "Glass",
             time: log.time || new Date(log.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            period: getPeriodLabel(log.time),
-            date_display: log.formatted_date
+            period: log.period || getPeriodLabel(log.time),
+            date_display: log.date_display || log.date
           }));
           setRecentLogs(logs);
         }
@@ -161,42 +192,6 @@ export default function WaterHistoryScreen() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const calculateStreak = (dailyBreakdown) => {
-    let currentStreak = 0;
-    let longestStreak = 0;
-    let daysOnTrack = 0;
-    let tempStreak = 0;
-
-    const sorted = [...dailyBreakdown].sort((a, b) => new Date(a.date) - new Date(b.date));
-    const goal = 2500;
-    
-    sorted.forEach((day) => {
-      const total = day.total || 0;
-      if (total >= goal) {
-        tempStreak++;
-        daysOnTrack++;
-        if (tempStreak > longestStreak) {
-          longestStreak = tempStreak;
-        }
-      } else {
-        tempStreak = 0;
-      }
-    });
-
-    if (sorted.length > 0) {
-      const lastDay = sorted[sorted.length - 1];
-      if (lastDay.total >= goal) {
-        currentStreak = tempStreak;
-      }
-    }
-
-    return {
-      currentStreak: currentStreak,
-      longestStreak: longestStreak,
-      daysOnTrack: daysOnTrack,
-    };
   };
 
   const buildCalendar = (month, year, dailyData) => {
@@ -244,8 +239,8 @@ export default function WaterHistoryScreen() {
     const monthName = new Date(newYear, newMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     setCurrentMonth(monthName);
     
-    buildCalendar(newMonth, newYear, historyData?.daily_breakdown || []);
-    updateMonthData(newMonth, newYear, historyData?.daily_breakdown || []);
+    buildCalendar(newMonth, newYear, historyData?.daily_intake || []);
+    updateMonthData(newMonth, newYear, historyData?.daily_intake || []);
   };
 
   const handleNextMonth = () => {
@@ -263,8 +258,8 @@ export default function WaterHistoryScreen() {
     const monthName = new Date(newYear, newMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     setCurrentMonth(monthName);
     
-    buildCalendar(newMonth, newYear, historyData?.daily_breakdown || []);
-    updateMonthData(newMonth, newYear, historyData?.daily_breakdown || []);
+    buildCalendar(newMonth, newYear, historyData?.daily_intake || []);
+    updateMonthData(newMonth, newYear, historyData?.daily_intake || []);
   };
 
   const updateMonthData = (month, year, dailyData) => {
@@ -286,6 +281,7 @@ export default function WaterHistoryScreen() {
       return;
     }
 
+    const goal = dailyGoal;
     const monthData = dailyData.filter(day => {
       const date = new Date(day.date);
       return date.getFullYear() === year && date.getMonth() === month;
@@ -318,7 +314,6 @@ export default function WaterHistoryScreen() {
     let daysWithData = 0;
 
     const dailyIntakeForChart = [];
-    const goal = 2500;
     
     monthData.forEach((day) => {
       const total = day.total || 0;
@@ -333,23 +328,22 @@ export default function WaterHistoryScreen() {
         goalsMet++;
       } else if (total > 0 && total < goal) {
         partial++;
-      } else {
+      } else if (total === 0) {
         belowGoal++;
       }
 
-      const dateObj = new Date(day.date);
-      const dayLabel = dateObj.toLocaleDateString('en-US', { weekday: 'short' }).substring(0, 3);
+      const dayLabel = day.day_of_week || day.day || "";
       
       dailyIntakeForChart.push({
         day: dayLabel,
         total: total,
         percentage: percentage,
-        is_today: dateObj.toDateString() === new Date().toDateString(),
+        is_today: day.is_today || false,
         date: day.date
       });
     });
 
-    const chartData = dailyIntakeForChart.slice(-9);
+    const chartData = dailyIntakeForChart.slice(-7);
     setDailyIntakeData(chartData);
 
     setOverviewData({
@@ -357,7 +351,7 @@ export default function WaterHistoryScreen() {
       avgPerDay: daysWithData > 0 ? Math.round(totalIntake / daysWithData) : 0,
       bestDay: maxDay,
       lowestDay: minDay === Infinity ? 0 : minDay,
-      successRate: monthData.length > 0 ? Math.round((goalsMet / monthData.length) * 100) : 0,
+      successRate: monthData.length > 0 ? Math.round((goalsMet / monthData.filter(d => d.has_data !== false).length) * 100) : 0,
       totalMonth: totalIntake,
     });
 
@@ -377,9 +371,9 @@ export default function WaterHistoryScreen() {
     const today = new Date();
     if (dateObj > today) return "empty";
 
-    if (!historyData?.daily_breakdown) return "empty";
+    if (!historyData?.daily_intake) return "empty";
 
-    const dayData = historyData.daily_breakdown.find(d => {
+    const dayData = historyData.daily_intake.find(d => {
       const date = new Date(d.date);
       return date.getDate() === dayNumber && 
              date.getMonth() === currentMonthIndex && 
@@ -388,7 +382,8 @@ export default function WaterHistoryScreen() {
 
     if (!dayData || !dayData.total || dayData.total === 0) return "empty";
 
-    const percentage = (dayData.total / 2500) * 100;
+    const goal = dailyGoal;
+    const percentage = (dayData.total / goal) * 100;
     if (percentage >= 100) return "goalMet";
     if (percentage > 0 && percentage < 100) return "partial";
     return "belowGoal";
@@ -396,9 +391,6 @@ export default function WaterHistoryScreen() {
 
   const handleBack = () => {
     router.back();
-  };
-
-  const handleShare = () => {
   };
 
   const getBarColor = (percentage, isToday) => {
@@ -451,9 +443,7 @@ export default function WaterHistoryScreen() {
           <Ionicons name="chevron-back" size={22} color="#1F3C32" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Hydration History</Text>
-        <View style={styles.headerRight}>
-       
-        </View>
+        <View style={styles.headerRight} />
       </View>
 
       <ScrollView
@@ -637,7 +627,7 @@ export default function WaterHistoryScreen() {
           </View>
 
           <View style={styles.goalRow}>
-            <Text style={styles.goalText}>Goal: 2,500 ml</Text>
+            <Text style={styles.goalText}>Goal: {dailyGoal.toLocaleString()} ml</Text>
             <View style={styles.dots}>
               <View style={[styles.dot, { backgroundColor: "#47C58D" }]} />
               <View style={[styles.dot, { backgroundColor: "#FFE27A" }]} />
@@ -677,7 +667,6 @@ export default function WaterHistoryScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
  container: {
     flex: 1,
@@ -760,7 +749,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 20,
   },
-header: {
+ header: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -770,12 +759,17 @@ header: {
     alignItems: "center",
     justifyContent: "space-between", 
     paddingHorizontal: 16,
-    paddingTop: STATUSBAR_HEIGHT + 8,
+    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
     paddingBottom: 12,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-},
+  },
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
+    paddingHorizontal: 16,
+  },
 
 backButton: {
     width: 34, 
@@ -805,12 +799,6 @@ headerRight: {
     backgroundColor: "#F3F5F2",
     justifyContent: "center",
     alignItems: "center",
-},
-
- scrollContent: {
-    paddingTop: STATUSBAR_HEIGHT + 58, 
-    paddingBottom: 30,
-    paddingHorizontal: 16,
 },
 
 overviewCard: {

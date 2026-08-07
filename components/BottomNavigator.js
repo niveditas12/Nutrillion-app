@@ -1,83 +1,14 @@
-// import { Ionicons } from "@expo/vector-icons";
-// import { usePathname, useRouter } from "expo-router";
-// import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-// export default function BottomNavigator() {
-//   const router = useRouter();
-//   const pathname = usePathname();
-
-//   const tabs = [
-//     { name: "Home", icon: "home-outline", route: "/home" },
-//     // { name: "Packages", icon: "cube-outline", route: "/packages" },
-//         { name: "Academy", icon: "school-outline", route: "/mycoursesscreen" },
-
-//     { name: "Appts", icon: "calendar-outline", route: "/myappoinments" },
-//     // { name: "Academy", icon: "school-outline", route: "/academy" },
-//     { name: "Reports", icon: "document-text-outline", route: "/testreport" },
-//     { name: "Profile", icon: "person-outline", route: "/profile" },
-//   ];
-
-//   return (
-//     <View style={styles.container}>
-//       {tabs.map((tab) => {
-//         const active = pathname === tab.route;
-//         return (
-//           <TouchableOpacity
-//             key={tab.route}
-//             style={styles.tab}
-//             onPress={() => router.replace(tab.route)}
-//           >
-//             <Ionicons
-//               name={tab.icon}
-//               size={22}
-//               color={active ? "#22C55E" : "#9CA3AF"}
-//             />
-//             <Text style={[styles.label, active && styles.active]}>
-//               {tab.name}
-//             </Text>
-//           </TouchableOpacity>
-//         );
-//       })}
-//     </View>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   container: {
-//     flexDirection: "row",
-//     height: 70,
-//     borderTopWidth: 1,
-//     borderColor: "#E5E7EB",
-//     backgroundColor: "#fff",
-//     paddingBottom: 10,
-//   },
-//   tab: {
-//     flex: 1,
-//     alignItems: "center",
-//     justifyContent: "center",
-//   },
-//   label: {
-//     fontSize: 11,
-//     color: "#9CA3AF",
-//     marginTop: 4,
-//   },
-//   active: {
-//     color: "#22C55E",
-//     fontWeight: "600",
-//   },
-// });
-
-
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { usePathname, useRouter } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function BottomNavigator() {
   const router = useRouter();
   const pathname = usePathname();
-const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+
   const tabs = [
     {
       name: "Home",
@@ -137,9 +68,18 @@ const insets = useSafeAreaInsets();
     },
   ];
 
+  // ✅ Sirf iPhone ke liye bottom padding 0, Android mein same rakho
+  const getBottomPadding = () => {
+    if (Platform.OS === 'ios') {
+      return 0; // iPhone: no extra padding
+    } else {
+      return insets.bottom || 0; // Android: same as before
+    }
+  };
+
   return (
-  <View style={[styles.wrapper, { paddingBottom: insets.bottom || 0 }]}>
-    <View style={[styles.container]}>
+    <View style={[styles.wrapper, { paddingBottom: getBottomPadding() }]}>
+      <View style={styles.container}>
         {tabs.map((tab, index) => {
           if (tab.center) {
             return (
@@ -195,10 +135,9 @@ const insets = useSafeAreaInsets();
 
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: "#F5F5F5",
-      overflow: 'visible',
-},
-container: {
+    overflow: 'visible',
+  },
+  container: {
     height: 65,
     backgroundColor: "#fff",
     flexDirection: "row",
@@ -208,35 +147,32 @@ container: {
     borderTopRightRadius: 25,
     shadowColor: "#000",
     shadowOffset: {
-        width: 0,
-        height: -3,
+      width: 0,
+      height: -3,
     },
     shadowOpacity: 0.12,
     shadowRadius: 10,
     elevation: 18,
-    overflow: 'visible', // ✅ ADD
-},
+    overflow: 'visible',
+  },
   tab: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 10,
   },
-
   label: {
     marginTop: 5,
     fontSize: 12,
     color: "#9C9C9C",
     fontWeight: "500",
   },
-
   centerWrapper: {
     alignItems: "center",
     justifyContent: "center",
     marginTop: -38,
     width: 80,
   },
-
   centerButtonWrapper: {
     width: 72,
     height: 72,
@@ -251,9 +187,8 @@ container: {
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 10,
-    overflow: 'hidden', // Important for borderRadius to work
+    overflow: 'hidden',
   },
-
   centerButtonGradient: {
     width: '100%',
     height: '100%',
@@ -261,7 +196,6 @@ container: {
     alignItems: "center",
     borderRadius: 36,
   },
-
   centerLabel: {
     marginTop: 8,
     color: "#26b589",
