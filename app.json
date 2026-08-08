@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nutrillion",
     "slug": "nutrillion",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/images/newlogo.png",
     "scheme": "nutrillionapp",
@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.nutrillion.app",
       "icon": "./assets/images/Android.png",
-      "buildNumber": "7",
+      "buildNumber": "9",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
@@ -29,12 +29,12 @@
       "package": "com.ankur1234567890.nutrillion",
       "versionCode": 9,
       "permissions": [
-  "INTERNET",
-  "ACCESS_NETWORK_STATE",
-  "android.permission.CAMERA",
-  "android.permission.RECORD_AUDIO",
-  "android.permission.POST_NOTIFICATIONS"
-]
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "output": "static",
@@ -52,13 +52,13 @@
           "backgroundColor": "#FFFFFF"
         }
       ],
-     [
-  "expo-image-picker",
-  {
-    "cameraPermission": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
-    "useSystemPicker": true
-  }
-],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
+          "useSystemPicker": true
+        }
+      ],
       [
         "expo-video",
         {
