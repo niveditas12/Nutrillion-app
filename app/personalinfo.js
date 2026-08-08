@@ -192,20 +192,20 @@ const PersonalInfoScreen = () => {
         }
     };
 
-    const pickImage = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],  
-            allowsEditing: true,
-            aspect: [1, 1],
-            quality: 0.8,
-            base64: true,
-        });
+  const pickImage = async () => {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ImagePicker.MediaTypeOptions.Images,  
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.8,
+    base64: true,
+  });
 
-        if (!result.canceled) {
-            setProfileImage(result.assets[0].uri);
-            setProfileImageFile(result.assets[0].base64);
-        }
-    };
+  if (!result.canceled) {
+    setProfileImage(result.assets[0].uri);
+    setProfileImageFile(result.assets[0].base64);
+  }
+};
 
     // Date picker functions
     const getDaysInMonth = (month, year) => {

@@ -14,7 +14,6 @@
       "buildNumber": "7",
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Nutrillion uses your photo library to allow you to upload profile pictures and share food images, reports, or progress photos with your nutritionist during consultations for better guidance.",
         "NSCameraUsageDescription": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
         "NSMicrophoneUsageDescription": "Nutrillion uses your microphone to enable voice and video consultations with nutrition experts.",
         "NSUserNotificationUsageDescription": "Nutrillion uses notifications to remind you about appointments, consultations, and plan updates.",
