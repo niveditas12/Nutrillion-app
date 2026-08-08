@@ -19,7 +19,8 @@
         "NSUserNotificationUsageDescription": "Nutrillion uses notifications to remind you about appointments, consultations, and plan updates.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
-        }
+        },
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -29,8 +30,8 @@
       "package": "com.ankur1234567890.nutrillion",
       "versionCode": 9,
       "permissions": [
-        "INTERNET",
-        "ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS"
