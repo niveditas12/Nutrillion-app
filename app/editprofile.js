@@ -392,8 +392,7 @@ const EditProfileScreen = () => {
     //         setImageChanged(true);
     //     }
     // };
-
-    const pickImage = async () => {
+const pickImage = async () => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: true,
@@ -404,19 +403,15 @@ const EditProfileScreen = () => {
 
   if (!result.canceled) {
     const asset = result.assets[0];
-
     const dataUrl = `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`;
-
     setProfileImage({
       uri: asset.uri,
       dataUrl,
       base64: asset.base64,
     });
-
     setImageChanged(true);
   }
 };
-
     const genders = ["Male", "Female", "Other", "Prefer not to say"];
 
     if (fetchLoading) {

@@ -28,6 +28,7 @@ const HEADER_HEIGHT = getHeaderHeight();
 // ============================================
 // FILTER MODAL COMPONENT - FIXED
 // ============================================
+const HORIZONTAL_PADDING = 20;
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
@@ -40,7 +41,7 @@ const getHeaderPaddingTop = () => {
 // ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
+    return 40; // iPhone: 60px gap
   } else {
     return STATUSBAR_HEIGHT + 70; // Android: ~100px
   }
@@ -721,29 +722,29 @@ export default function LearningResourcesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F5F6F8",
+    backgroundColor: "#F5F8FA",
   },
   container: {
     flex: 1,
     backgroundColor: "#F5F6F8",
     position: 'relative',
   },
-   fixedHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-    backgroundColor: "#FFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
+    
+    fixedHeader: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 10,
+        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+        paddingHorizontal: HORIZONTAL_PADDING,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#F7F7F7",
+        borderBottomColor: '#F0F0F0',
+    },
+    
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 16,

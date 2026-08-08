@@ -29,18 +29,18 @@ const HEADER_HEIGHT = getHeaderHeight();
 
 // ✅ AB: Platform-specific functions
 const getHeaderPaddingTop = () => {
-  if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
-  } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
-  }
+    if (Platform.OS === 'ios') {
+        return 0; // iPhone: no extra padding
+    } else {
+        return STATUSBAR_HEIGHT + 8; // Android: with padding
+    }
 };
 const getScrollPaddingTop = () => {
-  if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
-  } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
-  }
+    if (Platform.OS === 'ios') {
+        return 60; // iPhone: 60px gap
+    } else {
+        return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    }
 };
 // Dropdown options
 const TITLE_OPTIONS = ["Mr.", "Ms.", "Mrs.", "Dr.", "Prof.", "Rev.", "Other"];
@@ -193,12 +193,14 @@ const PersonalInfoScreen = () => {
     };
 
     const pickImage = async () => {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') { Alert.alert("Permission needed"); return; }
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
-            allowsEditing: true, aspect: [1, 1], quality: 0.8, base64: true,
+            mediaTypes: ['images'],  
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+            base64: true,
         });
+
         if (!result.canceled) {
             setProfileImage(result.assets[0].uri);
             setProfileImageFile(result.assets[0].base64);
@@ -651,7 +653,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         zIndex: 10,
-    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
         paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         alignItems: "center",
