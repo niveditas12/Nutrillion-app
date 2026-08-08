@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.nutrillion.app",
       "icon": "./assets/images/Android.png",
-      "buildNumber": "9",
+      "buildNumber": "16",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
