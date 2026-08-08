@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nutrillion",
     "slug": "nutrillion",
-    "version": "1.0.9",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/newlogo.png",
     "scheme": "nutrillionapp",
