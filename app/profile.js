@@ -1,12 +1,8 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Dimensions, Platform } from "react-native";
-
+import { useCallback, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Image,
-  SafeAreaView,
+  ActivityIndicator, Dimensions, Image, Platform, SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -47,37 +43,52 @@ const getScrollPaddingTop = () => {
 const ProfileScreen = () => {
   const router = useRouter();
   const { showToast } = useToast();
+
+  const scrollViewRef = useRef(null);
+  const scrollPosition = useRef(0);
+
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+const fetchProfileData = async () => {
+  try {
+    setLoading(true);
 
-  const fetchProfileData = async () => {
-    try {
-      setLoading(true);
-      const response = await getUserProfile();
+    const response = await getUserProfile();
 
-      if (response && response.status === true) {
-        setProfileData(response.data);
-        setImageError(false);
-      } else {
-        showToast(response?.message || "Failed to load profile", "error");
-      }
-    } catch (error) {
-      console.error("Fetch Profile Error:", error);
-      showToast(error.message || "Error loading profile", "error");
-    } finally {
-      setLoading(false);
+    if (response && response.status === true) {
+      setProfileData(response.data);
+      setImageError(false);
+    } else {
+      showToast(
+        response?.message || "Failed to load profile",
+        "error"
+      );
     }
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchProfileData();
-    }, [])
-  );
-
+  } catch (error) {
+    console.error("Fetch Profile Error:", error);
+    showToast(error.message || "Error loading profile", "error");
+  } finally {
+    setLoading(false);
+  }
+};
+useFocusEffect(
+  useCallback(() => {
+    fetchProfileData(); 
+    
+    if (scrollPosition.current > 0) {
+      const timer = setTimeout(() => {
+        scrollViewRef.current?.scrollTo({
+          y: scrollPosition.current,
+          animated: false,
+        });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [])
+);
   const ProfileItem = ({ icon, title, onPress }) => (
     <TouchableOpacity style={styles.itemRow} activeOpacity={0.7} onPress={onPress}>
       <View style={styles.itemIcon}>{icon}</View>
@@ -195,10 +206,15 @@ const ProfileScreen = () => {
           <Text style={styles.headerTitle}>My Profile</Text>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
+       <ScrollView
+  ref={scrollViewRef}
+  contentContainerStyle={styles.scrollContent}
+  showsVerticalScrollIndicator={false}
+  onScroll={(event) => {
+    scrollPosition.current = event.nativeEvent.contentOffset.y;
+  }}
+  scrollEventThrottle={16}
+>
           <View style={styles.profileCard}>
             <View style={styles.avatarWrapper}>
               {showImage ? (
