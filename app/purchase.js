@@ -21,13 +21,12 @@ import {
   getMyPurchasesWithPrograms,
   verifyPurchasePayment
 } from "../apis/api";
-import { getHeaderHeight, getScrollTopPadding, getStatusBarHeight } from "../apis/statusBar";
+import { getHeaderHeight, getStatusBarHeight } from "../apis/statusBar";
 import ProgramPopup from "../components/programPopup";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
 const HEADER_HEIGHT = getHeaderHeight(); 
 
 const getHeaderPaddingTop = () => {
@@ -638,11 +637,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7F7",
     borderBottomColor: '#F0F0F0',
   },
-  scrollContent: {
-    paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingBottom: 30,
-  },
+scrollContent: {
+  paddingTop: getScrollPaddingTop(), // ✅ Correct - using function
+  paddingHorizontal: HORIZONTAL_PADDING,
+  paddingBottom: 30,
+},
   
   backBtn: {
     width: 34,
@@ -669,11 +668,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7F7",
   },
   
- scrollContent: {
-  paddingTop: SCROLL_TOP_PADDING,    // ✅ Dynamic
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingBottom: 30,
-},
+
   
   loadingContainer: {
     flex: 1,

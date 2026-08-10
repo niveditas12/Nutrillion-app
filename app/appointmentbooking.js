@@ -28,6 +28,23 @@ const HEADER_HEIGHT = getHeaderHeight();
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
+const getHeaderPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 0; // iPhone: no extra padding
+  } else {
+    return STATUSBAR_HEIGHT + 8; // Android: with padding
+  }
+};
+
+// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 10)
+const getScrollPaddingTop = () => {
+  if (Platform.OS === 'ios') {
+    return 60; // iPhone: sirf 10px gap
+  } else {
+    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+  }
+};
+
 const BookAppointmentScreen = () => {
     const router = useRouter();
     const { showToast } = useToast();
@@ -725,21 +742,18 @@ const styles = StyleSheet.create({
         backgroundColor: "#F8F8F8",
     },
     fixedHeader: {
-        position: "absolute",
+            position: "absolute",
         top: 0,
         left: 0,
         right: 0,
         zIndex: 10,
-        paddingTop: STATUSBAR_HEIGHT + 8,
-        minHeight: HEADER_HEIGHT,
+        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
         paddingHorizontal: HORIZONTAL_PADDING,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        backgroundColor: "#F8F8F8",
-        paddingBottom: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F0F0F0",
+        backgroundColor: "#F7F7F7",
+        borderBottomColor: '#F0F0F0',
     },
     backBtn: {
         width: 34,
@@ -779,9 +793,8 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     scrollContent: {
-        paddingTop: SCROLL_TOP_PADDING + 10,
-        paddingHorizontal: HORIZONTAL_PADDING,
-        paddingBottom: Platform.OS === 'android' ? 40 : 10,
+     paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+    paddingBottom: 30,
     },
     progressWrap: {
         backgroundColor: "#F1F1F1",
