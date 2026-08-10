@@ -795,6 +795,8 @@ const styles = StyleSheet.create({
     scrollContent: {
      paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
     paddingBottom: 30,
+            paddingHorizontal: HORIZONTAL_PADDING,
+
     },
     progressWrap: {
         backgroundColor: "#F1F1F1",
