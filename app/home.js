@@ -32,17 +32,16 @@ const HEADER_HEIGHT = getHeaderHeight();
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
+    return 0; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 0)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
 return 60;  } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 const HomeScreen = () => {
@@ -54,32 +53,27 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [imageErrors, setImageErrors] = useState({});
 
-  // ✅ Notification states
   const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   
-  // ✅ NEW: Track if notifications are already loaded
   const isNotificationLoaded = useRef(false);
   const isRefreshingNotifications = useRef(false);
 
-  // ============ LOAD DATA - SIRF EK BAAR ============
   useEffect(() => {
     const loadInitialData = async () => {
       await loadUserData();
       await fetchDashboardData();
       await fetchUnreadCount();
-      await fetchNotifications(); // ✅ Sirf ek baar
+      await fetchNotifications(); 
     };
     
     loadInitialData();
-  }, []); // ✅ Empty array - sirf mount pe
+  }, []); 
 
-  // ============ NOTIFICATION FUNCTIONS ============
   
-  // ✅ 1. Fetch notifications - sirf ek baar
   const fetchNotifications = async () => {
-    if (isNotificationLoaded.current) return; // ✅ Already loaded, skip
+    if (isNotificationLoaded.current) return; 
     
     try {
       const response = await getNotifications(0);
@@ -87,16 +81,15 @@ const HomeScreen = () => {
         setNotifications(response.data?.notifications || []);
         const count = response.data?.unread_count || 0;
         setUnreadCount(count);
-        isNotificationLoaded.current = true; // ✅ Mark as loaded
+        isNotificationLoaded.current = true; 
       }
     } catch (error) {
       console.error("Error fetching notifications:", error);
     }
   };
 
-  // ✅ 2. Silent refresh - background mein (no loading state)
   const refreshNotificationsSilently = async () => {
-    if (isRefreshingNotifications.current) return; // ✅ Prevent multiple calls
+    if (isRefreshingNotifications.current) return;
     
     isRefreshingNotifications.current = true;
     try {
@@ -113,7 +106,6 @@ const HomeScreen = () => {
     }
   };
 
-  // ✅ 3. Fetch unread count - lightweight
   const fetchUnreadCount = async () => {
     try {
       const response = await getUnreadCount();
@@ -127,24 +119,19 @@ const HomeScreen = () => {
     }
   };
 
-  // ============ OPEN NOTIFICATION MODAL - SMOOTH ============
   const openNotificationModal = () => {
-    setShowNotificationModal(true); // ✅ Instant open - no API call
+    setShowNotificationModal(true); 
   };
 
-  // ============ useFocusEffect - SIRF UNREAD COUNT, NO DOUBLE CALL ============
   useFocusEffect(
     useCallback(() => {
-      // ✅ Sirf dashboard refresh (lightweight)
       loadUserData();
       fetchDashboardData();
-      fetchUnreadCount(); // ✅ Sirf unread count refresh
-      // ✅ NOTIFICATIONS SIRF BACKGROUND MEIN REFRESH (no double call)
+      fetchUnreadCount(); 
       refreshNotificationsSilently();
     }, [])
   );
 
-  // ============ OTHER FUNCTIONS ============
   const loadUserData = async () => {
     try {
       const data = await getUserData();
@@ -186,7 +173,6 @@ const HomeScreen = () => {
     if (!item.read_at) {
       try {
         await markNotificationAsRead(item.id);
-        // ✅ Remove from list instantly
         setNotifications(prev => prev.filter(n => n.id !== item.id));
         const newCount = Math.max(0, unreadCount - 1);
         setUnreadCount(newCount);

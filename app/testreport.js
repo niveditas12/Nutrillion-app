@@ -20,24 +20,23 @@ import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const STATUSBAR_HEIGHT = getStatusBarHeight();     
+const SCROLL_TOP_PADDING = getScrollTopPadding();   
 const HEADER_HEIGHT = getHeaderHeight();     
 
   const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
+    return 0; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 

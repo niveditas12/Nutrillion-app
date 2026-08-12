@@ -96,6 +96,8 @@ export default function RootLayout() {
         <Stack.Screen name="coursemoduledetails" />
         <Stack.Screen name="learningresourcesscreen" />
         <Stack.Screen name="resourcedetailscreen" />
+        <Stack.Screen name="myacademy" />
+        <Stack.Screen name="academydetailscreen" />
 
         <Stack.Screen name="quizscreen" />
         <Stack.Screen name="hydrationtrackerscreen" />

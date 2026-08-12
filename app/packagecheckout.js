@@ -20,7 +20,6 @@ const PackageCheckoutScreen = () => {
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            {/* Fixed Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                     <Ionicons name="arrow-back" size={24} color="#111" />
@@ -28,13 +27,10 @@ const PackageCheckoutScreen = () => {
                 <Text style={styles.headerTitle}>Checkout</Text>
                 <View style={styles.headerPlaceholder} />
             </View>
-
-            {/* Scrollable Content */}
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Selected Package */}
                 <Text style={styles.sectionLabel}>SELECTED PACKAGE</Text>
                 <View style={styles.packageCard}>
                     <View style={styles.packageIcon} />
@@ -49,7 +45,6 @@ const PackageCheckoutScreen = () => {
                     </View>
                 </View>
 
-                {/* Offers */}
                 <Text style={styles.sectionLabel}>OFFERS & BENEFITS</Text>
                 <View style={styles.couponRow}>
                     <TextInput

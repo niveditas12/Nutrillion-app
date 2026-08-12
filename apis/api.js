@@ -61,6 +61,11 @@ export const MARK_ALL_NOTIFICATIONS_READ = "/api/notifications/read-all";
 export const HYDRATION_LOG = "/api/hydration/log";
 export const GET_FINAL_ASSESSMENT = "/api/courses/my-assessment-final";
 export const GET_CERTIFICATE_LIST = "/api/users/certificatelist";
+export const GET_ALL_COURSES = "/api/web/ListAllCourses";
+export const GET_COURSE_BY_SLUG = "/api/web/course";
+export const CREATE_COURSE_ORDER = "/api/courses/create-order";
+export const VERIFY_COURSE_PAYMENT = "/api/courses/verify-payment";
+export const VALIDATE_COUPON = "/api/coupons/validate";
 
 export const sendOtp = async (phoneNumber) => {
     try {
@@ -763,6 +768,64 @@ export const getCertificateList = async (page = 1, limit = 10) => {
     const customError = new Error(error.response?.data?.message || "Failed to fetch certificate list");
     customError.response = error.response;
     customError.status = error.response?.status;
+    throw customError;
+  }
+};
+
+export const getAllCourses = async () => {
+  try {
+    const response = await api.get(GET_ALL_COURSES);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching courses:", error);
+    return { success: false, message: "Failed to fetch courses", error: error.message };
+  }
+};
+
+export const getCourseBySlug = async (slug) => {
+  try {
+    const response = await api.get(`${GET_COURSE_BY_SLUG}/${slug}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching course:", error);
+    return { success: false, message: "Failed to fetch course", error: error.message };
+  }
+};
+export const createCourseOrder = async (orderData) => {
+  try {
+    const response = await api.post(CREATE_COURSE_ORDER, orderData);
+    return response.data;
+  } catch (error) {
+    console.error("Create Course Order Error:", error);
+    throw error;
+  }
+};
+
+export const verifyCoursePayment = async (paymentData) => {
+  try {
+    const response = await api.post(VERIFY_COURSE_PAYMENT, paymentData);
+    return response.data;
+  } catch (error) {
+    console.error("Verify Course Payment Error:", error);
+    throw error;
+  }
+};
+export const validateCoupon = async (couponData) => {
+  try {
+    const response = await api.post(VALIDATE_COUPON, couponData);
+    return response.data;
+  } catch (error) {
+    console.error("Validate Coupon Error:", {
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+      couponData: couponData
+    });
+
+    const customError = new Error(error.response?.data?.message || "Failed to validate coupon");
+    customError.response = error.response;
+    customError.status = error.response?.status;
+    customError.data = error.response?.data;
     throw customError;
   }
 };

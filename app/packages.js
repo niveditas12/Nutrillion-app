@@ -18,8 +18,8 @@ import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const STATUSBAR_HEIGHT = getStatusBarHeight();    
+const SCROLL_TOP_PADDING = getScrollTopPadding();   
 const HEADER_HEIGHT = getHeaderHeight();     
 const HealthPackagesScreen = () => {
   const router = useRouter();

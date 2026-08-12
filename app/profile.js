@@ -18,25 +18,22 @@ import { useToast } from "../components/contexts/ToastContext";
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 
-// ✅ SAHI: Pehle STATUSBAR_HEIGHT define karein
-const STATUSBAR_HEIGHT = getStatusBarHeight(); // iPhone: 44, Android: 30
+const STATUSBAR_HEIGHT = getStatusBarHeight(); 
 const HEADER_HEIGHT = getHeaderHeight();
 
-// ✅ Platform-specific header paddingTop
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
+    return 0; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return STATUSBAR_HEIGHT + 10; // iPhone: 44 + 10 = 54px
+    return STATUSBAR_HEIGHT + 10; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~30 + 70 = ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 

@@ -23,20 +23,18 @@ const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight ||
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
  return 60;  } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 
-// Toast Component
 const Toast = ({ message, type, onClose }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;

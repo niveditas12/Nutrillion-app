@@ -26,18 +26,17 @@ const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight ||
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
+    return 0; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 10)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: sirf 10px gap
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 

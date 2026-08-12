@@ -23,12 +23,12 @@ export default function BottomNavigator() {
     },
     {
       name: "Academy",
-      route: "/mycoursesscreen",
+      route: "/myacademy",
       icon: (
         <MaterialCommunityIcons
           name="book-open-page-variant-outline"
           size={24}
-          color={pathname === "/mycoursesscreen" ? "#20C997" : "#A7A7A7"}
+          color={pathname === "/myacademy" ? "#20C997" : "#A7A7A7"}
         />
       ),
     },
@@ -68,12 +68,11 @@ export default function BottomNavigator() {
     },
   ];
 
-  // ✅ Sirf iPhone ke liye bottom padding 0, Android mein same rakho
   const getBottomPadding = () => {
     if (Platform.OS === 'ios') {
-      return 0; // iPhone: no extra padding
+      return 0;
     } else {
-      return insets.bottom || 0; // Android: same as before
+      return insets.bottom || 0; 
     }
   };
 

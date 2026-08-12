@@ -89,7 +89,6 @@ const PackageDetailsScreen = () => {
         }
     };
 
-    // Web Razorpay script loader
     const loadRazorpayScript = () => {
         return new Promise((resolve) => {
             if (Platform.OS !== 'web' || typeof document === "undefined") {
@@ -113,7 +112,6 @@ const PackageDetailsScreen = () => {
         });
     };
 
-    // Unified payment handler
     const handleRazorpayPayment = async (orderId, amount, purchaseId) => {
         setLoading(true);
         setIsPaymentInProgress(true);
@@ -140,7 +138,6 @@ const PackageDetailsScreen = () => {
             },
         };
 
-        // Payment success handler
         const handlePaymentSuccess = async (response) => {
             try {
                 setVerifying(true);

@@ -24,29 +24,26 @@ const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight ||
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: no extra padding
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70;
   }
 };
 
 export default function HydrationSettingsScreen() {
   const router = useRouter();
   
-  // State for API data
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
-  // State mapped from API
   const [selectedTarget, setSelectedTarget] = useState("2,000 ml");
   const [customAmount, setCustomAmount] = useState("");
   const [reminderEnabled, setReminderEnabled] = useState(true);

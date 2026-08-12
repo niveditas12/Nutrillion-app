@@ -26,29 +26,27 @@ const HORIZONTAL_PADDING = 20;
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; // iPhone: no extra padding
+    return 0; 
   } else {
-    return STATUSBAR_HEIGHT + 8; // Android: with padding
+    return STATUSBAR_HEIGHT + 8; 
   }
 };
 
-// ✅ Platform-specific scroll paddingTop (Sirf iPhone ke liye 60)
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; // iPhone: 60px gap
+    return 60; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 
-// Dropdown options
 const TIME_FRAME_OPTIONS = [
     "1 month", "2 months", "3 months", "4 months", "5 months", "6 months",
     "8 months", "10 months", "12 months", "16 weeks", "20 weeks", "24 weeks"
 ];
 
-const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const STATUSBAR_HEIGHT = getStatusBarHeight();     
+const SCROLL_TOP_PADDING = getScrollTopPadding(); 
 const HEADER_HEIGHT = getHeaderHeight();
 
 const HealthGoals = () => {

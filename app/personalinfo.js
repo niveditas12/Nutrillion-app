@@ -24,25 +24,23 @@ import { getHeaderHeight, getStatusBarHeight } from "../apis/statusBar";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = getStatusBarHeight(); // iPhone: 44, Android: 30
+const STATUSBAR_HEIGHT = getStatusBarHeight(); 
 const HEADER_HEIGHT = getHeaderHeight();
 
-// ✅ AB: Platform-specific functions
 const getHeaderPaddingTop = () => {
     if (Platform.OS === 'ios') {
-        return 0; // iPhone: no extra padding
+        return 0; 
     } else {
-        return STATUSBAR_HEIGHT + 8; // Android: with padding
+        return STATUSBAR_HEIGHT + 8; 
     }
 };
 const getScrollPaddingTop = () => {
     if (Platform.OS === 'ios') {
-        return 60; // iPhone: 60px gap
+        return 60; 
     } else {
-        return STATUSBAR_HEIGHT + 70; // Android: ~100px
+        return STATUSBAR_HEIGHT + 70; 
     }
 };
-// Dropdown options
 const TITLE_OPTIONS = ["Mr.", "Ms.", "Mrs.", "Dr.", "Prof.", "Rev.", "Other"];
 const GENDER_OPTIONS = ["Male", "Female", "Other", "Prefer not to say"];
 const BLOOD_GROUP_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -58,12 +56,10 @@ const PersonalInfoScreen = () => {
     const [phoneNumber, setPhoneNumber] = useState("");
     const [phoneError, setPhoneError] = useState("");
 
-    // Dropdown states
     const [showTitleDropdown, setShowTitleDropdown] = useState(false);
     const [showGenderDropdown, setShowGenderDropdown] = useState(false);
     const [showBloodGroupDropdown, setShowBloodGroupDropdown] = useState(false);
 
-    // Date picker state
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 

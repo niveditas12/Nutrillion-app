@@ -20,9 +20,8 @@ import { useToast } from "../components/contexts/ToastContext";
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
 const CONTENT_WIDTH = width - (HORIZONTAL_PADDING * 2);
-// ✅ Dynamic values
-const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const STATUSBAR_HEIGHT = getStatusBarHeight();      
+const SCROLL_TOP_PADDING = getScrollTopPadding();   
 const HEADER_HEIGHT = getHeaderHeight();
 const PrivacyPolicyScreen = () => {
   const router = useRouter();
@@ -62,13 +61,11 @@ const PrivacyPolicyScreen = () => {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* Header - Updated with left alignment */}
           <View style={styles.fixedHeader}>
             <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
               <Ionicons name="arrow-back" size={24} color="#111" />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Privacy Policy</Text>
-            {/* Placeholder removed */}
           </View>
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#18B58A" />
@@ -83,13 +80,11 @@ const PrivacyPolicyScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Header - Updated with left alignment */}
         <View style={styles.fixedHeader}>
           <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#111" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Privacy Policy</Text>
-          {/* Placeholder removed */}
         </View>
 
         <ScrollView

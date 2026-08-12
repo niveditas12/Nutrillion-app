@@ -29,9 +29,9 @@ const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 44 : StatusBar.currentHeight ||
 
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 50; // iPhone: 100px gap (header ke neeche)
+    return 50; 
   } else {
-    return STATUSBAR_HEIGHT + 70; // Android: ~100px
+    return STATUSBAR_HEIGHT + 70; 
   }
 };
 export default function CourseModulesScreen() {

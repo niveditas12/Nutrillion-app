@@ -33,18 +33,64 @@ const OtpScreen = () => {
     const phoneNumber = params.phoneNumber;
 
     const handleChange = (text, index) => {
+        // Allow only numeric input
+        if (text && !/^\d$/.test(text)) return;
+        
         const newOtp = [...otp];
         newOtp[index] = text;
         setOtp(newOtp);
 
+        // Auto-focus next box when text is entered
         if (text && index < OTP_LENGTH - 1) {
             inputs.current[index + 1].focus();
         }
 
+        // Auto-verify when all boxes are filled
         if (text && index === OTP_LENGTH - 1) {
             const fullOtp = newOtp.join("");
             if (fullOtp.length === OTP_LENGTH) {
                 handleVerify(fullOtp);
+            }
+        }
+    };
+
+    const handleKeyPress = (e, index) => {
+        // Handle backspace key
+        if (e.nativeEvent.key === 'Backspace') {
+            if (otp[index] === '' && index > 0) {
+                // Move to previous box if current is empty
+                const newOtp = [...otp];
+                newOtp[index - 1] = '';
+                setOtp(newOtp);
+                inputs.current[index - 1].focus();
+            } else if (otp[index] !== '') {
+                // Clear current box
+                const newOtp = [...otp];
+                newOtp[index] = '';
+                setOtp(newOtp);
+            }
+        }
+    };
+
+    const handlePaste = (text, index) => {
+        // Handle paste of full OTP
+        if (text && text.length === OTP_LENGTH) {
+            const otpArray = text.split('').slice(0, OTP_LENGTH);
+            const newOtp = [...otp];
+            otpArray.forEach((char, i) => {
+                if (i < OTP_LENGTH) {
+                    newOtp[i] = char;
+                }
+            });
+            setOtp(newOtp);
+            // Auto-verify after paste
+            const fullOtp = newOtp.join("");
+            if (fullOtp.length === OTP_LENGTH) {
+                handleVerify(fullOtp);
+            }
+            // Focus last box
+            if (inputs.current[OTP_LENGTH - 1]) {
+                inputs.current[OTP_LENGTH - 1].focus();
             }
         }
     };
@@ -72,9 +118,7 @@ const OtpScreen = () => {
 
             if (response && response.status === true) {
                 await storeAuthData(response);
-
                 showToast("OTP verified successfully!", "success");
-
 
                 setTimeout(() => {
                     if (response.data?.profile_complete_status === 1) {
@@ -87,17 +131,25 @@ const OtpScreen = () => {
             } else {
                 const errorMsg = response?.message || "Invalid OTP";
                 showToast(errorMsg, "error");
+                // Clear OTP on error
+                setOtp(["", "", "", ""]);
+                if (inputs.current[0]) {
+                    inputs.current[0].focus();
+                }
             }
         } catch (error) {
             console.error("Verify OTP Error:", error);
-
             let errorMessage = "Failed to verify OTP. Please try again.";
             if (error.response?.data) {
                 const serverError = error.response.data;
                 errorMessage = serverError.message || serverError.error || errorMessage;
             }
-
             showToast(errorMessage, "error");
+            // Clear OTP on error
+            setOtp(["", "", "", ""]);
+            if (inputs.current[0]) {
+                inputs.current[0].focus();
+            }
         } finally {
             setLoading(false);
         }
@@ -147,14 +199,6 @@ const OtpScreen = () => {
         return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     };
 
-    const formatPhoneForDisplay = (phone) => {
-        if (!phone) return "98*** **856";
-        if (phone.length < 10) return phone;
-        const visibleDigits = phone.substring(0, 2);
-        const lastTwoDigits = phone.substring(8);
-        return `+91 ${visibleDigits}*** **${lastTwoDigits}`;
-    };
-
     return (
         <KeyboardAvoidingView
             style={styles.container}
@@ -174,7 +218,7 @@ const OtpScreen = () => {
                 </View>
 
                 <View style={styles.content}>
-                    <Text style={styles.title}>Verification Code</Text>
+                    <Text style={styles.title}>Verification Codessss</Text>
 
                     <Text style={styles.subtitle}>
                         We have sent the code verification to{"\n"}
@@ -196,8 +240,14 @@ const OtpScreen = () => {
                                 maxLength={1}
                                 value={digit}
                                 onChangeText={(text) => handleChange(text, index)}
+                                onKeyPress={(e) => handleKeyPress(e, index)}
+                                onPaste={(e) => {
+                                    const pastedText = e.nativeEvent?.text || '';
+                                    handlePaste(pastedText, index);
+                                }}
                                 editable={!loading}
                                 selectTextOnFocus
+                                autoFocus={index === 0}
                             />
                         ))}
                     </View>
@@ -303,7 +353,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#E0E0E0",
         textAlign: "center",
-        fontSize: 18,
+        fontSize: 20,
         fontWeight: "600",
         backgroundColor: "#FAFAFA",
     },

@@ -17,8 +17,8 @@ import BottomNavigator from "../components/BottomNavigator";
 
 const { height } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = getStatusBarHeight();      // iPhone: 44/54, Android: 30
-const SCROLL_TOP_PADDING = getScrollTopPadding();   // iPhone: 102/112, Android: 88
+const STATUSBAR_HEIGHT = getStatusBarHeight();      
+const SCROLL_TOP_PADDING = getScrollTopPadding();  
 const HEADER_HEIGHT = getHeaderHeight();  
 
 const AcademyScreen = () => {
@@ -163,10 +163,10 @@ const styles = StyleSheet.create({
         zIndex: 100,
         backgroundColor: "#FFF",
         paddingHorizontal: HORIZONTAL_PADDING,
-        paddingBottom: 12, // Same as HomeScreen
+        paddingBottom: 12, 
         borderBottomWidth: 0,
         borderBottomColor: 'transparent',
-          paddingTop: STATUSBAR_HEIGHT + 8,  // ✅ Dynamic
+          paddingTop: STATUSBAR_HEIGHT + 8,  
   height: HEADER_HEIGHT, 
     },
     fixedHeaderShadow: {
