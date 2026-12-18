@@ -3,22 +3,22 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    Image,
-    Linking,
-    Modal,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native";
 import RazorpayCheckout from 'react-native-razorpay';
 import { createCourseOrder, getCourseBySlug, validateCoupon } from "../apis/api";
@@ -1265,7 +1265,7 @@ const processPayment = async () => {
         <ShareModal
           visible={showShareModal}
           onClose={() => setShowShareModal(false)}
-          courseUrl={`https://web.nutrillion.one/course/${course.slug}`}
+          courseUrl={`https://www.nutrillion.one/courses-details/${course.slug}`}
         />
       </View>
     </SafeAreaView>

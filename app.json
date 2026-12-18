@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nutrillion",
     "slug": "nutrillion",
-    "version": "2.0.1",
+    "version": "2.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/newlogo.png",
     "scheme": "nutrillionapp",
@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.nutrillion.app",
       "icon": "./assets/images/Android.png",
-      "buildNumber": "16",
+      "buildNumber": "25",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
@@ -23,51 +23,68 @@
         "ITSAppUsesNonExemptEncryption": false
       }
     },
-    "android": {
-      "icon": "./assets/images/Android.png",
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false,
-      "package": "com.ankur1234567890.nutrillion",
-      "versionCode": 9,
-      "permissions": [
-        "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.POST_NOTIFICATIONS"
-      ]
-    },
+  "android": {
+  "icon": "./assets/images/Android.png",
+  "edgeToEdgeEnabled": true,
+  "predictiveBackGestureEnabled": false,
+  "package": "com.ankur1234567890.nutrillion",
+  "versionCode": 20,
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.POST_NOTIFICATIONS"
+  ],
+ "blockedPermissions": [
+  "android.permission.READ_MEDIA_IMAGES",
+  "android.permission.READ_MEDIA_VIDEO",
+  "android.permission.READ_EXTERNAL_STORAGE",
+  "android.permission.WRITE_EXTERNAL_STORAGE"
+]
+},
     "web": {
       "output": "static",
       "favicon": "./assets/images/newlogo.png"
     },
-    "plugins": [
-      "expo-router",
-      "expo-web-browser",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/Android.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
-          "useSystemPicker": true
-        }
-      ],
-      [
-        "expo-video",
-        {
-          "supportsBackgroundPlayback": false,
-          "supportsPictureInPicture": false
-        }
-      ]
-    ],
+  
+"plugins": [
+  "expo-router",
+  "expo-web-browser",
+  [
+    "expo-build-properties",
+    {
+      "android": {
+        "enableMinifyInReleaseBuilds": true,
+        "enableShrinkResourcesInReleaseBuilds": true
+      }
+    }
+  ],
+  [
+    "expo-splash-screen",
+    {
+      "image": "./assets/images/Android.png",
+      "imageWidth": 200,
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    }
+  ],
+  [
+    "expo-image-picker",
+    {
+      "cameraPermission": "Nutrillion uses your camera to capture photos such as meals, reports, or progress images to share with your nutritionist for personalized guidance.",
+      "useSystemPicker": true
+    }
+  ],
+  [
+    "expo-video",
+    {
+      "supportsBackgroundPlayback": false,
+      "supportsPictureInPicture": false
+    }
+  ]
+]
+,
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

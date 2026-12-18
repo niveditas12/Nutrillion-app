@@ -51,6 +51,8 @@ const DietPlan = () => {
         fetchDietPlan();
     }, []);
 
+    
+
     const fetchDietPlan = async () => {
         try {
             setLoading(true);
@@ -222,9 +224,20 @@ const DietPlan = () => {
         </TouchableOpacity>
     );
 
+    const ScreenHeader = () => (
+        <View style={styles.fixedHeader}>
+            <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+                <Ionicons name="chevron-back" size={20} color="#111" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Diet Plan</Text>
+            <View style={{ width: 34 }} />
+        </View>
+    );
+
     if (loading) {
         return (
             <SafeAreaView style={styles.safeArea}>
+                <ScreenHeader />
                 <View style={styles.centerContainer}>
                     <ActivityIndicator size="large" color="#58b96b" />
                     <Text style={styles.loadingText}>Loading your diet plan...</Text>
@@ -236,6 +249,7 @@ const DietPlan = () => {
     if (error) {
         return (
             <SafeAreaView style={styles.safeArea}>
+                <ScreenHeader />
                 <View style={styles.errorContainer}>
                     <Ionicons name="alert-circle-outline" size={48} color="#ef4444" />
                     <Text style={styles.errorText}>{error}</Text>
@@ -253,6 +267,7 @@ const DietPlan = () => {
     if (!dietData) {
         return (
             <SafeAreaView style={styles.safeArea}>
+                <ScreenHeader />
                 <View style={styles.emptyContainer}>
                     <Ionicons name="restaurant-outline" size={48} color="#98a19b" />
                     <Text style={styles.emptyText}>No active diet plan found.</Text>
@@ -266,13 +281,7 @@ const DietPlan = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-                <View style={styles.fixedHeader}>
-                    <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-                        <Ionicons name="chevron-back" size={20} color="#111" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Diet Plan</Text>
-                    <View style={{ width: 34 }} />
-                </View>
+                <ScreenHeader />
 
                 <ScrollView
                     style={styles.scrollView}
@@ -461,6 +470,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: 20,
+        paddingTop: getScrollPaddingTop(),
     },
     loadingText: {
         marginTop: 12,
@@ -472,6 +482,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: 20,
+        paddingTop: getScrollPaddingTop(),
     },
     errorText: {
         marginTop: 12,
@@ -496,6 +507,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: 20,
+        paddingTop: getScrollPaddingTop(),
     },
     emptyText: {
         marginTop: 12,
@@ -509,7 +521,7 @@ const styles = StyleSheet.create({
         left: 0, 
         right: 0, 
         zIndex: 10, 
-        paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
+        paddingTop: getHeaderPaddingTop(), 
         paddingHorizontal: 20,
         flexDirection: "row",
         alignItems: "center",
@@ -519,7 +531,7 @@ const styles = StyleSheet.create({
     },
     
     scrollContent: {
-        paddingTop: getScrollPaddingTop(), // ✅ Platform-specific
+        paddingTop: getScrollPaddingTop(), 
         paddingHorizontal: 16,
         paddingBottom: 55,
     },

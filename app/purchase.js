@@ -26,28 +26,28 @@ import ProgramPopup from "../components/programPopup";
 
 const { height, width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 20;
-const STATUSBAR_HEIGHT = getStatusBarHeight();    
-const HEADER_HEIGHT = getHeaderHeight(); 
+const STATUSBAR_HEIGHT = getStatusBarHeight();
+const HEADER_HEIGHT = getHeaderHeight();
 
 const getHeaderPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 0; 
+    return 0;
   } else {
-    return STATUSBAR_HEIGHT + 8; 
+    return STATUSBAR_HEIGHT + 8;
   }
 };
 
 const getScrollPaddingTop = () => {
   if (Platform.OS === 'ios') {
-    return 60; 
+    return 60;
   } else {
-    return STATUSBAR_HEIGHT + 50; 
+    return STATUSBAR_HEIGHT + 50;
   }
 };
 
 const Purchases = () => {
   const router = useRouter();
-  const navigation = useNavigation(); 
+  const navigation = useNavigation();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -56,7 +56,7 @@ const Purchases = () => {
   const [programs, setPrograms] = useState([]);
   const [currentPlan, setCurrentPlan] = useState(null);
   const [selectedVariants, setSelectedVariants] = useState({});
-  
+
   const [popupVisible, setPopupVisible] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
@@ -69,9 +69,9 @@ const Purchases = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await getMyPurchasesWithPrograms();
-      
+
       if (response.status) {
         setPurchaseData(response);
         setPrograms(response.data || []);
@@ -90,7 +90,7 @@ const Purchases = () => {
     } catch (err) {
       console.error(" Error fetching purchases:", err);
       setError(err.message || "Failed to fetch purchases");
-      
+
       if (err.response?.status === 401) {
         Alert.alert("Session Expired", "Please login again.", [
           {
@@ -277,7 +277,7 @@ const Purchases = () => {
           }
         };
         RazorpayCheckout.open(options)
-          .then((data) => {})
+          .then((data) => { })
           .catch((error) => {
             setProcessingPayment(false);
             if (error.code === 0) {
@@ -308,17 +308,14 @@ const Purchases = () => {
     }
   };
 
- const handleGoBack = () => {
+  const handleGoBack = () => {
     try {
-      // ✅ Check if navigation can go back
       if (navigation.canGoBack()) {
         navigation.goBack();
       } else {
-        // Fallback to home
         router.replace('/home');
       }
     } catch (error) {
-      // Fallback if anything fails
       router.replace('/home');
     }
   };
@@ -351,10 +348,9 @@ const Purchases = () => {
     <>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* Header - Fixed with NO absolute positioning */}
           <View style={styles.fixedHeader}>
-            <TouchableOpacity 
-              style={styles.backBtn} 
+            <TouchableOpacity
+              style={styles.backBtn}
               onPress={handleGoBack}
               activeOpacity={0.7}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -365,7 +361,6 @@ const Purchases = () => {
             <View style={{ width: 34 }} />
           </View>
 
-          {/* ScrollView - with style and proper padding */}
           <ScrollView
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
@@ -405,9 +400,9 @@ const Purchases = () => {
                   Started:{" "}
                   {currentPlan.start_date
                     ? new Date(currentPlan.start_date).toLocaleDateString(
-                        "en-US",
-                        { month: "short", year: "numeric" }
-                      )
+                      "en-US",
+                      { month: "short", year: "numeric" }
+                    )
                     : "N/A"}
                 </Text>
 
@@ -484,7 +479,7 @@ const Purchases = () => {
                           style={[
                             styles.variantBtn,
                             selectedVariant?.id === variant.id &&
-                              styles.variantBtnActive,
+                            styles.variantBtnActive,
                           ]}
                           onPress={() => handleVariantChange(program.id, variant)}
                         >
@@ -492,7 +487,7 @@ const Purchases = () => {
                             style={[
                               styles.variantBtnText,
                               selectedVariant?.id === variant.id &&
-                                styles.variantBtnTextActive,
+                              styles.variantBtnTextActive,
                             ]}
                           >
                             {variant.duration}
@@ -531,8 +526,8 @@ const Purchases = () => {
                         /{status.isActive
                           ? currentPlan?.variant_duration?.split(" ")[0] || "mo"
                           : program.user_plan?.duration?.split(" ")[0] ||
-                            variants[0]?.duration?.split(" ")[0] ||
-                            "mo"}
+                          variants[0]?.duration?.split(" ")[0] ||
+                          "mo"}
                       </Text>
                     </View>
                   )}
@@ -615,19 +610,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F7F7F7",
   },
- container: {
+  container: {
     flex: 1,
     backgroundColor: "#F7F7F7",
-    position: 'relative', 
-},
+    position: 'relative',
+  },
   fixedHeader: {
-    position: 'absolute', 
-    top: 0, 
-    left: 0, 
-    right: 0, 
-    zIndex: 10, 
-    paddingTop: getHeaderPaddingTop(), // ✅ Platform-specific
-    height: HEADER_HEIGHT,   
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    paddingTop: getHeaderPaddingTop(),
     paddingHorizontal: HORIZONTAL_PADDING,
     flexDirection: "row",
     alignItems: "center",
@@ -635,12 +629,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7F7",
     borderBottomColor: '#F0F0F0',
   },
-scrollContent: {
-  paddingTop: getScrollPaddingTop(), // ✅ Correct - using function
-  paddingHorizontal: HORIZONTAL_PADDING,
-  paddingBottom: 30,
-},
-  
+
+  scrollContent: {
+    paddingTop: getScrollPaddingTop(),
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingBottom: 20,
+  },
+
+
   backBtn: {
     width: 34,
     height: 34,
@@ -654,37 +650,37 @@ scrollContent: {
     shadowRadius: 4,
     elevation: 2,
   },
-  
+
   headerTitle: {
     fontSize: 26,
     fontWeight: "700",
     color: "#111",
   },
-  
+
   scrollView: {
     flex: 1,
     backgroundColor: "#F7F7F7",
   },
-  
 
-  
+
+
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-},
-errorContainer: {
-    flex: 1, 
+  },
+  errorContainer: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
-},
+  },
   loadingText: {
     marginTop: 12,
     color: "#98a19b",
     fontSize: 14,
   },
- 
+
   errorText: {
     color: "#EF4444",
     fontSize: 16,
